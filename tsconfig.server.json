@@ -1,0 +1,12 @@
+{
+  // API, Vercel entry, scripts and tests: run as plain Node ESM on Vercel, so
+  // NodeNext resolution enforces the .js extensions Node needs on relative imports.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"]
+  },
+  "include": ["src/server", "api", "tests", "*.config.ts"]
+}

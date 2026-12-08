@@ -34,6 +34,19 @@ npm run typecheck
 
 API tests build the real app through `createApp({ db, clock })`, with a clock the tests control, so time-based rules can be tested by moving "now".
 
+## Conventions
+
+- **Time:** server code gets the current time only from the injected `Clock` (`systemClock` in production), never from `new Date()`.
+- **Money:** stored and sent as whole numbers in the currency's smallest unit (cents for EUR or USD). It's formatted only for display.
+- **Errors:** every API error is `{ "error": { "code", "message" } }`. `code` is stable and machine-readable, and `message` is for people.
+- **Imports:** server code runs as plain Node ESM on Vercel, so relative imports end in `.js`. `tsconfig.server.json` enforces this.
+
+## Deploying (Vercel + Neon)
+
+1. Create a Neon project (free plan) and copy its **pooled** connection string.
+2. Apply migrations to it once, and again after each schema change: `DATABASE_URL="<neon pooled url>" npm run db:migrate`.
+3. Import the repo into Vercel (Hobby). Leave the framework preset as "Other", since `vercel.json` already sets the build. Add `DATABASE_URL` with the same Neon pooled URL.
+
 ## Other scripts
 
 | Script | What it does |

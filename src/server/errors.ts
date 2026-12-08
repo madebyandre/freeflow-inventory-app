@@ -2,7 +2,8 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 
 /**
  * Every API error is answered as `{ error: { code, message } }`: `code` is
- * stable and machine-readable, `message` is for humans.
+ * stable and machine-readable, `message` is for humans. Optional `details`
+ * (such as how many units are available) sit beside them and never override them.
  */
 export class AppError extends Error {
   constructor(
@@ -23,7 +24,7 @@ export const apiNotFound: RequestHandler = (req, _res, next) => {
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof AppError) {
     res.status(error.status).json({
-      error: { code: error.code, message: error.message, ...error.details },
+      error: { ...error.details, code: error.code, message: error.message },
     });
     return;
   }

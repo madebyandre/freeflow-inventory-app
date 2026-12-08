@@ -4,16 +4,15 @@ import "dotenv/config";
 import path from "node:path";
 import express from "express";
 import { createServer as createViteServer } from "vite";
-import { createApp } from "./app";
-import { systemClock } from "./clock";
-import { connectDatabase } from "./db/client";
+import { createApp } from "./app.js";
+import { systemClock } from "./clock.js";
+import { connectDatabase } from "./db/client.js";
+import { requireEnv } from "./env.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const port = Number(process.env.PORT ?? 3000);
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is not set. Copy .env.example to .env first.");
 
-const { db } = connectDatabase(databaseUrl);
+const { db } = connectDatabase(requireEnv("DATABASE_URL"));
 const vite = await createViteServer({
   configFile: path.join(root, "vite.config.ts"),
   server: { middlewareMode: true },

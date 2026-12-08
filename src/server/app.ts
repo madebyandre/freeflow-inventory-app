@@ -1,13 +1,7 @@
 import express, { type Express } from "express";
-import type { Clock } from "./clock";
-import type { Database } from "./db/client";
-import { apiNotFound, errorHandler } from "./errors";
-import { healthRouter } from "./routes/health";
-
-export interface AppDependencies {
-  db: Database;
-  clock: Clock;
-}
+import type { AppDependencies } from "./dependencies.js";
+import { apiNotFound, errorHandler } from "./errors.js";
+import { healthRouter } from "./routes/health.js";
 
 /**
  * Builds the Freeflow API. Production (Vercel), local dev, preview and tests

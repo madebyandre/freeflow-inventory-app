@@ -1,6 +1,6 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { buildTestApp, TestClock } from "./support/test-app";
+import { buildTestApp, TestClock } from "./support/test-app.js";
 
 describe("health", () => {
   it("reports the API and database as up", async () => {

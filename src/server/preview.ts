@@ -3,17 +3,16 @@
 import "dotenv/config";
 import path from "node:path";
 import express from "express";
-import { createApp } from "./app";
-import { systemClock } from "./clock";
-import { connectDatabase } from "./db/client";
+import { createApp } from "./app.js";
+import { systemClock } from "./clock.js";
+import { connectDatabase } from "./db/client.js";
+import { requireEnv } from "./env.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const dist = path.join(root, "dist");
 const port = Number(process.env.PORT ?? 4173);
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is not set. Copy .env.example to .env first.");
 
-const { db } = connectDatabase(databaseUrl);
+const { db } = connectDatabase(requireEnv("DATABASE_URL"));
 
 const server = express();
 server.use(createApp({ db, clock: systemClock }));

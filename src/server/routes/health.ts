@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Router } from "express";
-import type { AppDependencies } from "../app";
+import type { AppDependencies } from "../dependencies.js";
 
 export function healthRouter({ db, clock }: AppDependencies): Router {
   const router = Router();

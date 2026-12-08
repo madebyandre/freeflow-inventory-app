@@ -1,14 +1,9 @@
 import "dotenv/config";
-import { connectDatabase } from "./client";
-import { runMigrations } from "./migrate";
+import { requireEnv } from "../env.js";
+import { connectDatabase } from "./client.js";
+import { runMigrations } from "./migrate.js";
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  console.error("DATABASE_URL is not set. Copy .env.example to .env first.");
-  process.exit(1);
-}
-
-const connection = connectDatabase(url);
+const connection = connectDatabase(requireEnv("DATABASE_URL"));
 try {
   await runMigrations(connection.db);
   console.log("Migrations applied.");

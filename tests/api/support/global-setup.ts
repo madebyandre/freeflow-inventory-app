@@ -1,7 +1,7 @@
 import pg from "pg";
-import { connectDatabase } from "../../../src/server/db/client";
-import { runMigrations } from "../../../src/server/db/migrate";
-import { testDatabaseUrl } from "./test-database-url";
+import { connectDatabase } from "../../../src/server/db/client.js";
+import { runMigrations } from "../../../src/server/db/migrate.js";
+import { testDatabaseUrl } from "./test-database-url.js";
 
 /** Recreates the test database from scratch and migrates it, once per test run. */
 export default async function setup(): Promise<void> {

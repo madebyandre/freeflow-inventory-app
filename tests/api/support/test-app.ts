@@ -1,8 +1,8 @@
 import { afterAll } from "vitest";
-import { createApp } from "../../../src/server/app";
-import type { Clock } from "../../../src/server/clock";
-import { connectDatabase } from "../../../src/server/db/client";
-import { testDatabaseUrl } from "./test-database-url";
+import { createApp } from "../../../src/server/app.js";
+import type { Clock } from "../../../src/server/clock.js";
+import { connectDatabase } from "../../../src/server/db/client.js";
+import { testDatabaseUrl } from "./test-database-url.js";
 
 /** A clock tests can set and move. */
 export class TestClock implements Clock {
@@ -29,10 +29,10 @@ export class TestClock implements Clock {
  * Builds the real app against the test database with a controllable clock.
  * The connection is closed automatically when the test file finishes.
  */
-export function buildTestApp(options: { clock?: TestClock } = {}) {
+export function buildTestApp(options: { clock?: TestClock; databaseUrl?: string } = {}) {
   const clock = options.clock ?? new TestClock();
-  const connection = connectDatabase(testDatabaseUrl());
+  const connection = connectDatabase(options.databaseUrl ?? testDatabaseUrl());
   afterAll(() => connection.close());
   const app = createApp({ db: connection.db, clock });
-  return { app, clock, db: connection.db };
+  return { app, clock };
 }
