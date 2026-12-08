@@ -1,0 +1,20 @@
+# Local Postgres for development and tests only. Production uses Neon.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: freeflow
+      POSTGRES_PASSWORD: freeflow
+      POSTGRES_DB: freeflow
+    ports:
+      - "5433:5432"
+    volumes:
+      - freeflow-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freeflow"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  freeflow-postgres:
