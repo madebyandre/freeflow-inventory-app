@@ -19,7 +19,7 @@ export type Me = Actor;
 /** Calls the Freeflow API on the same domain, sending the session cookie. */
 export async function api<T = void>(
   path: string,
-  options: { method?: string; body?: unknown } = {},
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   let response: Response;
   try {
@@ -28,8 +28,10 @@ export async function api<T = void>(
       headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       credentials: "same-origin",
+      signal: options.signal,
     });
-  } catch {
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
     throw new ApiError(0, "network_error", "Can't reach Freeflow. Check your connection and try again.");
   }
 

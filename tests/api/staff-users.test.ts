@@ -10,15 +10,15 @@ describe("Staff Users", () => {
     const { admin, details } = await signUpBusiness(app);
 
     const created = await admin.post("/api/users").send({
-      name: "Marco Bianchi",
-      email: "Marco.Bianchi@Corner.test",
+      name: "Sam Walker",
+      email: "Sam.Walker@Corner.test",
       temporaryPassword: "temporary pass 1",
     });
     expect(created.status).toBe(201);
     expect(created.body).toEqual({
       id: expect.any(String),
-      name: "Marco Bianchi",
-      email: "marco.bianchi@corner.test",
+      name: "Sam Walker",
+      email: "sam.walker@corner.test",
       role: "staff",
       deactivated: false,
       mustChangePassword: true,
@@ -27,7 +27,7 @@ describe("Staff Users", () => {
     const staff = request.agent(app);
     const logIn = await staff
       .post("/api/session")
-      .send({ email: "marco.bianchi@corner.test", password: "temporary pass 1" });
+      .send({ email: "sam.walker@corner.test", password: "temporary pass 1" });
     expect(logIn.status).toBe(204);
 
     const me = await staff.get("/api/me");

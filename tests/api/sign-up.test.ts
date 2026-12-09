@@ -7,7 +7,7 @@ describe("sign up", () => {
   const { app } = buildTestApp();
 
   it("creates a Business with the new User as its Admin and signs them in", async () => {
-    const details = signUpDetails({ businessName: "Corner Café", name: "Giulia Rossi" });
+    const details = signUpDetails({ businessName: "Corner Coffee", name: "Grace Turner" });
     const agent = request.agent(app);
 
     const signUp = await agent.post("/api/sign-up").send(details);
@@ -18,14 +18,14 @@ describe("sign up", () => {
     expect(me.body).toEqual({
       user: {
         id: expect.any(String),
-        name: "Giulia Rossi",
+        name: "Grace Turner",
         email: details.email,
         role: "admin",
         mustChangePassword: false,
       },
       business: {
         id: expect.any(String),
-        name: "Corner Café",
+        name: "Corner Coffee",
         currency: "EUR",
         deadStockWindowDays: 30,
       },

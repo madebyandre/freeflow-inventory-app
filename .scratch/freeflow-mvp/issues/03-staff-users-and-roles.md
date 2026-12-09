@@ -4,16 +4,16 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done (deploy pending)
 
-- [ ] An Admin can create a Staff User with an email and a temporary password
-- [ ] A User with a temporary password can only reach the change-password page until they change it
-- [ ] An Admin can reset another User's password, and the must-change-password rule applies again
-- [ ] An Admin can switch a User between Admin and Staff
-- [ ] An Admin can deactivate and reactivate a User. A deactivated User can't sign in, and existing sessions stop working
-- [ ] Demoting or deactivating the last active Admin is refused with a clear error
-- [ ] Staff calling any User-management endpoint get a "forbidden" error. The same role check is reusable by later Admin-only endpoints
-- [ ] Staff don't see the Users page in the navigation
-- [ ] The test helper can create Staff Users as well as Admins
-- [ ] Users of one Business can't see or manage the Users of another Business
-- [ ] Playwright journey: an Admin creates Staff, the Staff User signs in, changes their password, and can't reach Admin pages
+- [x] An Admin can create a Staff User with an email and a temporary password
+- [x] A User with a temporary password can only reach the change-password page until they change it
+- [x] An Admin can reset another User's password, and the must-change-password rule applies again
+- [x] An Admin can switch a User between Admin and Staff
+- [x] An Admin can deactivate and reactivate a User. A deactivated User can't sign in, and existing sessions stop working
+- [x] Demoting or deactivating the last active Admin is refused with a clear error
+- [x] Staff calling any User-management endpoint get a "forbidden" error. The same role check is reusable by later Admin-only endpoints
+- [x] Staff don't see the Users page in the navigation
+- [x] The test helper can create Staff Users as well as Admins
+- [x] Users of one Business can't see or manage the Users of another Business
+- [x] Playwright journey: an Admin creates Staff, the Staff User signs in, changes their password, and can't reach Admin pages

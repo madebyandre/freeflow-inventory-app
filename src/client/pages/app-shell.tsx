@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Outlet, useLoaderData, useNavigate } from "react-router";
+import { NavLink, Outlet, useLoaderData, useNavigate } from "react-router";
 import { api, type Me } from "@/api";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-/** Layout for signed-in pages: the Business's name, the User, and Log out. */
+/** Layout for signed-in pages: the Business's name, navigation for the User's role, and Log out. */
 export function AppShell() {
   const me = useLoaderData() as Me;
   const navigate = useNavigate();
@@ -17,6 +18,11 @@ export function AppShell() {
       navigate("/log-in", { replace: true });
     }
   }
+
+  const links = [
+    { to: "/", label: "Dashboard", end: true },
+    ...(me.user.role === "admin" ? [{ to: "/users", label: "Users", end: false }] : []),
+  ];
 
   return (
     <div className="min-h-dvh">
@@ -33,6 +39,28 @@ export function AppShell() {
             </Button>
           </div>
         </div>
+        <nav aria-label="Main" className="mx-auto max-w-5xl px-4">
+          <ul className="flex gap-1">
+            {links.map((link) => (
+              <li key={link.to}>
+                <NavLink
+                  to={link.to}
+                  end={link.end}
+                  className={({ isActive }) =>
+                    cn(
+                      "inline-block border-b-2 px-3 py-2 text-sm font-medium",
+                      isActive
+                        ? "border-foreground text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground",
+                    )
+                  }
+                >
+                  {link.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8">
         <Outlet />

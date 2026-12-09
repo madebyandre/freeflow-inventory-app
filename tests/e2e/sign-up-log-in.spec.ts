@@ -4,14 +4,14 @@ import { expect, test } from "@playwright/test";
 test("a business owner signs up, logs out and logs back in", async ({ page }) => {
   const id = randomUUID().slice(0, 8);
   const email = `owner-${id}@freeflow.test`;
-  const businessName = `Corner Café ${id}`;
+  const businessName = `Corner Coffee ${id}`;
 
   await page.goto("/");
   await page.getByRole("link", { name: "Sign up" }).click();
 
   await page.getByLabel("Business name").fill(businessName);
   await page.getByLabel("Currency").selectOption("EUR");
-  await page.getByLabel("Your name").fill("Giulia Rossi");
+  await page.getByLabel("Your name").fill("Grace Turner");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -42,7 +42,7 @@ test("signed-out visitors to the app are sent to log in", async ({ page }) => {
 test("wrong credentials show a clear message", async ({ page }) => {
   await page.goto("/app/log-in");
 
-  await page.getByLabel("Email").fill("nobody@freeflow.test");
+  await page.getByLabel("Email").fill(`nobody-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@freeflow.test`);
   await page.getByLabel("Password").fill("wrong password");
   await page.getByRole("button", { name: "Log in" }).click();
 
