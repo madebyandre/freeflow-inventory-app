@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useLoaderData, useRevalidator, useRouteLoaderData } from "react-router";
-import type { BusinessUser } from "../../shared/actor";
+import type { BusinessUser, UserRole } from "../../shared/actor";
 import { ApiError, api, type Me } from "@/api";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
@@ -57,6 +57,14 @@ export function UsersPage() {
   );
 }
 
+const roleLabels: Record<UserRole, string> = { admin: "Admin", staff: "Staff" };
+
+/** The button that moves a User to the other role. */
+const roleSwitches: Record<UserRole, { to: UserRole; label: string; ariaLabel: (name: string) => string }> = {
+  admin: { to: "staff", label: "Make Staff", ariaLabel: (name) => `Make ${name} Staff` },
+  staff: { to: "admin", label: "Make Admin", ariaLabel: (name) => `Make ${name} an Admin` },
+};
+
 function UserItem({
   user,
   isMe,
@@ -69,6 +77,7 @@ function UserItem({
   refresh: () => Promise<void>;
 }) {
   const [resetting, setResetting] = useState(false);
+  const roleSwitch = roleSwitches[user.role];
   const status = user.deactivated
     ? "Deactivated"
     : user.mustChangePassword
@@ -84,27 +93,22 @@ function UserItem({
         </p>
         <p className="truncate text-sm text-muted-foreground">{user.email}</p>
         <p className="mt-1 text-sm">
-          <span className="font-medium">{user.role === "admin" ? "Admin" : "Staff"}</span>
+          <span className="font-medium">{roleLabels[user.role]}</span>
           <span className="text-muted-foreground"> · {status}</span>
         </p>
       </div>
-      <div className="flex flex-wrap gap-2 sm:justify-end">
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={user.role === "admin" ? `Make ${user.name} Staff` : `Make ${user.name} an Admin`}
-          onClick={() =>
-            run(() =>
-              api(`/users/${user.id}`, {
-                method: "PATCH",
-                body: { role: user.role === "admin" ? "staff" : "admin" },
-              }),
-            )
-          }
-        >
-          {user.role === "admin" ? "Make Staff" : "Make Admin"}
-        </Button>
-        {!isMe && (
+      {!isMe && (
+        <div className="flex flex-wrap gap-2 sm:justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={roleSwitch.ariaLabel(user.name)}
+            onClick={() =>
+              run(() => api(`/users/${user.id}`, { method: "PATCH", body: { role: roleSwitch.to } }))
+            }
+          >
+            {roleSwitch.label}
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -114,20 +118,20 @@ function UserItem({
           >
             Reset password
           </Button>
-        )}
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={user.deactivated ? `Reactivate ${user.name}` : `Deactivate ${user.name}`}
-          onClick={() =>
-            run(() =>
-              api(`/users/${user.id}/${user.deactivated ? "reactivate" : "deactivate"}`, { method: "POST" }),
-            )
-          }
-        >
-          {user.deactivated ? "Reactivate" : "Deactivate"}
-        </Button>
-      </div>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={user.deactivated ? `Reactivate ${user.name}` : `Deactivate ${user.name}`}
+            onClick={() =>
+              run(() =>
+                api(`/users/${user.id}/${user.deactivated ? "reactivate" : "deactivate"}`, { method: "POST" }),
+              )
+            }
+          >
+            {user.deactivated ? "Reactivate" : "Deactivate"}
+          </Button>
+        </div>
+      )}
       {resetting && (
         <div className="sm:col-span-2 sm:justify-self-end">
           <ResetPasswordForm

@@ -4,14 +4,19 @@ import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
 import { type BusinessUser, userRoles } from "../../shared/actor.js";
 import type { Auth } from "../auth.js";
-import type { Database } from "../db/client.js";
-import { account, business, session, user } from "../db/schema.js";
+import { account, business, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 import { emailField, passwordField, personNameField } from "./fields.js";
 import { actorOf, requireAdmin, requireSignedIn } from "./session.js";
-import { emailTaken, insertUserWithPassword, isUniqueViolation } from "./user-records.js";
+import {
+  emailTaken,
+  endSessions,
+  insertUserWithPassword,
+  isUniqueViolation,
+  type Transaction,
+} from "./user-records.js";
 
 const createStaffBody = z.object({
   name: personNameField,
@@ -26,8 +31,6 @@ const resetPasswordBody = z.object({
 const changeRoleBody = z.object({
   role: z.enum(userRoles, { error: "Choose Admin or Staff." }),
 });
-
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /** User management for Admins: everything under /api/users. */
 export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router {
@@ -74,7 +77,9 @@ export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router 
   /** Switches a User between Admin and Staff. */
   router.patch("/:userId", async (req, res) => {
     const input = parseBody(changeRoleBody, req.body);
-    const businessId = actorOf(res).business.id;
+    const actor = actorOf(res);
+    const businessId = actor.business.id;
+    refuseOwnUser(actor.user.id, req.params.userId);
 
     const updated = await db.transaction(async (tx) => {
       const target = await lockBusinessAndFindUser(tx, businessId, req.params.userId);
@@ -91,9 +96,11 @@ export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router 
     res.json(toBusinessUser(updated));
   });
 
-  /** Stops a User signing in and ends their sessions; their Movements keep their name. */
+  /** Stops a User signing in and ends their sessions; their Stock Movements keep their name. */
   router.post("/:userId/deactivate", async (req, res) => {
-    const businessId = actorOf(res).business.id;
+    const actor = actorOf(res);
+    const businessId = actor.business.id;
+    refuseOwnUser(actor.user.id, req.params.userId);
     const updated = await db.transaction(async (tx) => {
       const target = await lockBusinessAndFindUser(tx, businessId, req.params.userId);
       if (target.role === "admin" && !target.deactivated) {
@@ -104,7 +111,7 @@ export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router 
         .set({ deactivated: true, updatedAt: clock.now() })
         .where(eq(user.id, target.id))
         .returning();
-      await tx.delete(session).where(eq(session.userId, target.id));
+      await endSessions(tx, target.id);
       return row!;
     });
     res.json(toBusinessUser(updated));
@@ -116,7 +123,9 @@ export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router 
    */
   router.post("/:userId/reset-password", async (req, res) => {
     const input = parseBody(resetPasswordBody, req.body);
-    const businessId = actorOf(res).business.id;
+    const actor = actorOf(res);
+    const businessId = actor.business.id;
+    refuseOwnUser(actor.user.id, req.params.userId);
     const passwordHash = await hashPassword(input.temporaryPassword);
     const now = clock.now();
 
@@ -131,7 +140,7 @@ export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router 
         .set({ mustChangePassword: true, updatedAt: now })
         .where(eq(user.id, target.id))
         .returning();
-      await tx.delete(session).where(eq(session.userId, target.id));
+      await endSessions(tx, target.id);
       return row!;
     });
     res.json(toBusinessUser(updated));
@@ -153,6 +162,16 @@ export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router 
   });
 
   return router;
+}
+
+/**
+ * Admins can't demote, deactivate or reset themselves: another Admin does it.
+ * This keeps an Admin from locking themselves out mid-request.
+ */
+function refuseOwnUser(actorId: string, targetId: string) {
+  if (actorId === targetId) {
+    throw new AppError(409, "own_user", "You can't change your own User here. Ask another Admin.");
+  }
 }
 
 /**

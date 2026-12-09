@@ -19,7 +19,7 @@ describe("deactivating Users", () => {
       .post("/api/session")
       .send({ email: details.email, password: details.password });
     expect(logInAgain.status).toBe(403);
-    expect(logInAgain.body.error.code).toBe("account_deactivated");
+    expect(logInAgain.body.error.code).toBe("user_deactivated");
     expect(logInAgain.get("Set-Cookie") ?? []).not.toContainEqual(expect.stringContaining("session_token=") );
   });
 
@@ -36,26 +36,20 @@ describe("deactivating Users", () => {
     expect((await staff.get("/api/me")).status).toBe(200);
   });
 
-  it("refuses to deactivate the last active Admin", async () => {
-    const { admin } = await signUpBusiness(app);
-    const adminId = (await admin.get("/api/me")).body.user.id;
+  it("keeps one active Admin when two Admins deactivate each other at once", async () => {
+    const { admin: first } = await signUpBusiness(app);
+    const { staff: second, details } = await addStaff(app, first);
+    await first.patch(`/api/users/${details.id}`).send({ role: "admin" });
+    const firstId = (await first.get("/api/me")).body.user.id;
 
-    const response = await admin.post(`/api/users/${adminId}/deactivate`);
+    const results = await Promise.all([
+      first.post(`/api/users/${details.id}/deactivate`),
+      second.post(`/api/users/${firstId}/deactivate`),
+    ]);
 
-    expect(response.status).toBe(409);
-    expect(response.body.error.code).toBe("last_admin");
-  });
-
-  it("doesn't count a deactivated Admin as the remaining active Admin", async () => {
-    const { admin } = await signUpBusiness(app);
-    const { details } = await addStaff(app, admin);
-    await admin.patch(`/api/users/${details.id}`).send({ role: "admin" });
-    await admin.post(`/api/users/${details.id}/deactivate`);
-    const adminId = (await admin.get("/api/me")).body.user.id;
-
-    const response = await admin.patch(`/api/users/${adminId}`).send({ role: "staff" });
-
-    expect(response.status).toBe(409);
-    expect(response.body.error.code).toBe("last_admin");
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    const survivor = results[0]!.status === 200 ? first : second;
+    const users = (await survivor.get("/api/users")).body as { role: string; deactivated: boolean }[];
+    expect(users.filter((u) => u.role === "admin" && !u.deactivated)).toHaveLength(1);
   });
 });

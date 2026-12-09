@@ -31,15 +31,23 @@ describe("changing a User's role", () => {
     expect((await admin.get("/api/users")).body.error.code).toBe("forbidden");
   });
 
-  it("refuses to demote the last active Admin", async () => {
-    const { admin } = await signUpBusiness(app);
-    await addStaff(app, admin);
+  it("keeps one active Admin when two Admins demote each other at once, ignoring deactivated Admins", async () => {
+    const { admin: first } = await signUpBusiness(app);
+    const { staff: second, details } = await addStaff(app, first);
+    const { details: retired } = await addStaff(app, first);
+    await first.patch(`/api/users/${details.id}`).send({ role: "admin" });
+    await first.patch(`/api/users/${retired.id}`).send({ role: "admin" });
+    await first.post(`/api/users/${retired.id}/deactivate`);
 
-    const response = await admin.patch(`/api/users/${await idOf(admin)}`).send({ role: "staff" });
+    const results = await Promise.all([
+      first.patch(`/api/users/${details.id}`).send({ role: "staff" }),
+      second.patch(`/api/users/${await idOf(first)}`).send({ role: "staff" }),
+    ]);
 
-    expect(response.status).toBe(409);
-    expect(response.body.error.code).toBe("last_admin");
-    expect((await admin.get("/api/me")).body.user.role).toBe("admin");
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    const survivor = results[0]!.status === 200 ? first : second;
+    const users = (await survivor.get("/api/users")).body as { role: string; deactivated: boolean }[];
+    expect(users.filter((u) => u.role === "admin" && !u.deactivated)).toHaveLength(1);
   });
 
   it("can't reach a User of another Business", async () => {

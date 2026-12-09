@@ -4,13 +4,13 @@ import { eq } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import type { Auth } from "../auth.js";
-import { business, session, user } from "../db/schema.js";
+import { business, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 import { emailField, passwordField } from "./fields.js";
 import { logInLimit } from "./log-in-limit.js";
-import { emailTaken, insertUserWithPassword, isUniqueViolation } from "./user-records.js";
+import { emailTaken, endSessions, insertUserWithPassword, isUniqueViolation } from "./user-records.js";
 import { actorOf, forwardCookies, requireSignedIn } from "./session.js";
 
 const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));
@@ -54,8 +54,8 @@ export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
       returnHeaders: true,
     });
     if (result.response.user.deactivated) {
-      await db.delete(session).where(eq(session.userId, result.response.user.id));
-      throw new AppError(403, "account_deactivated", "This account has been deactivated. Ask an Admin to reactivate it.");
+      await endSessions(db, result.response.user.id);
+      throw new AppError(403, "user_deactivated", "You've been deactivated. Ask an Admin to reactivate you.");
     }
     forwardCookies(result.headers, res);
   }

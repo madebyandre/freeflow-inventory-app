@@ -1,11 +1,17 @@
+import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import type { UserRole } from "../../shared/actor.js";
 import type { Database } from "../db/client.js";
-import { account, user } from "../db/schema.js";
+import { account, session, user } from "../db/schema.js";
 import { AppError } from "../errors.js";
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Signs a User out everywhere by deleting their Better Auth sessions. */
+export async function endSessions(db: Database | Transaction, userId: string) {
+  await db.delete(session).where(eq(session.userId, userId));
+}
 
 /**
  * Inserts a User and their password account in Better Auth's tables
@@ -51,7 +57,7 @@ export async function insertUserWithPassword(
 }
 
 export function emailTaken(): AppError {
-  return new AppError(409, "email_taken", "An account with that email already exists.");
+  return new AppError(409, "email_taken", "That email is already used by another User.");
 }
 
 /** True when Postgres refused a duplicate value, e.g. an email already in use. */
