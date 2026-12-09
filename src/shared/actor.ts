@@ -9,7 +9,14 @@ export function isUserRole(value: unknown): value is UserRole {
 
 /** The signed-in User and their Business, as returned by GET /api/me. */
 export interface Actor {
-  user: { id: string; name: string; email: string; role: UserRole };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: UserRole;
+    /** Set when an Admin created or reset the password; cleared once the User picks their own. */
+    mustChangePassword: boolean;
+  };
   business: {
     id: string;
     name: string;
@@ -17,4 +24,14 @@ export interface Actor {
     currency: string;
     deadStockWindowDays: number;
   };
+}
+
+/** A User of the Business as Admins see them on the Users page. */
+export interface BusinessUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  deactivated: boolean;
+  mustChangePassword: boolean;
 }

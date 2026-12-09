@@ -1,25 +1,19 @@
-import { randomUUID } from "node:crypto";
 import { APIError } from "better-auth/api";
-import { hashPassword } from "better-auth/crypto";
 import { fromNodeHeaders } from "better-auth/node";
 import { eq } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import type { Auth } from "../auth.js";
-import { account, business, user } from "../db/schema.js";
+import { business, session, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
+import { emailField, passwordField } from "./fields.js";
 import { logInLimit } from "./log-in-limit.js";
+import { emailTaken, insertUserWithPassword, isUniqueViolation } from "./user-records.js";
 import { actorOf, forwardCookies, requireSignedIn } from "./session.js";
 
 const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));
-
-const email = z.string({ error: "Enter a valid email address." }).trim().toLowerCase().pipe(z.email("Enter a valid email address."));
-const password = z
-  .string({ error: "Use at least 8 characters." })
-  .min(8, "Use at least 8 characters.")
-  .max(128, "Use at most 128 characters.");
 
 const signUpBody = z.object({
   businessName: z.string({ error: "Enter your Business's name." }).trim().min(1, "Enter your Business's name.").max(120),
@@ -29,27 +23,40 @@ const signUpBody = z.object({
     .toUpperCase()
     .refine((code) => supportedCurrencies.has(code), "Choose a valid currency."),
   name: z.string({ error: "Enter your name." }).trim().min(1, "Enter your name.").max(120),
-  email,
-  password,
+  email: emailField,
+  password: passwordField,
+});
+
+const changePasswordBody = z.object({
+  currentPassword: z.string({ error: "Enter your current password." }).min(1, "Enter your current password."),
+  newPassword: passwordField,
 });
 
 const logInBody = z.object({
-  email,
+  email: emailField,
   password: z.string({ error: "Enter your password." }).min(1, "Enter your password."),
 });
 
 export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Router {
   const router = Router();
-  const signedIn = requireSignedIn(auth, db);
+  const signedInEvenWithTemporaryPassword = requireSignedIn(auth, db, { allowPendingPasswordChange: true });
   const limit = logInLimit(db, clock);
 
-  /** Signs the User in with Better Auth and sets the session cookie on the response. */
+  /**
+   * Signs the User in with Better Auth and sets the session cookie on the
+   * response, unless the User is deactivated: then the new session is thrown
+   * away before any cookie is sent.
+   */
   async function signIn(req: Request, res: Response, credentials: { email: string; password: string }) {
     const result = await auth.api.signInEmail({
       body: credentials,
       headers: fromNodeHeaders(req.headers),
       returnHeaders: true,
     });
+    if (result.response.user.deactivated) {
+      await db.delete(session).where(eq(session.userId, result.response.user.id));
+      throw new AppError(403, "account_deactivated", "This account has been deactivated. Ask an Admin to reactivate it.");
+    }
     forwardCookies(result.headers, res);
   }
 
@@ -61,32 +68,20 @@ export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
     if (existing) throw emailTaken();
 
     const now = clock.now();
-    const passwordHash = await hashPassword(input.password);
-
     try {
       await db.transaction(async (tx) => {
         const [created] = await tx
           .insert(business)
           .values({ name: input.businessName, currency: input.currency, createdAt: now })
           .returning({ id: business.id });
-        const userId = randomUUID();
-        await tx.insert(user).values({
-          id: userId,
+        await insertUserWithPassword(tx, {
+          businessId: created!.id,
           name: input.name,
           email: input.email,
-          createdAt: now,
-          updatedAt: now,
-          businessId: created!.id,
+          password: input.password,
           role: "admin",
-        });
-        await tx.insert(account).values({
-          id: randomUUID(),
-          accountId: userId,
-          providerId: "credential",
-          userId,
-          password: passwordHash,
-          createdAt: now,
-          updatedAt: now,
+          mustChangePassword: false,
+          now,
         });
       });
     } catch (error) {
@@ -133,18 +128,47 @@ export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
   });
 
   /** The signed-in User and their Business. */
-  router.get("/me", signedIn, (_req, res) => {
+  router.get("/me", signedInEvenWithTemporaryPassword, (_req, res) => {
     res.json(actorOf(res));
+  });
+
+  /**
+   * Replaces the signed-in User's password. This is how a temporary password
+   * set by an Admin gets replaced; it also signs the User out everywhere else.
+   */
+  router.post("/me/password", signedInEvenWithTemporaryPassword, async (req, res) => {
+    const input = parseBody(changePasswordBody, req.body);
+    if (input.newPassword === input.currentPassword) {
+      throw new AppError(400, "validation_error", "Some fields need fixing.", {
+        fields: { newPassword: "Choose a password different from the current one." },
+      });
+    }
+
+    let changed;
+    try {
+      changed = await auth.api.changePassword({
+        body: { ...input, revokeOtherSessions: true },
+        headers: fromNodeHeaders(req.headers),
+        returnHeaders: true,
+      });
+    } catch (error) {
+      if (error instanceof APIError) {
+        throw new AppError(400, "validation_error", "Some fields need fixing.", {
+          fields: { currentPassword: "That isn't your current password." },
+        });
+      }
+      throw error;
+    }
+    forwardCookies(changed.headers, res);
+
+    await db
+      .update(user)
+      .set({ mustChangePassword: false, updatedAt: clock.now() })
+      .where(eq(user.id, actorOf(res).user.id));
+    res.status(204).end();
   });
 
   return router;
 }
 
-function emailTaken(): AppError {
-  return new AppError(409, "email_taken", "An account with that email already exists. Try logging in.");
-}
 
-function isUniqueViolation(error: unknown): boolean {
-  const cause = (error as { cause?: { code?: string } })?.cause ?? error;
-  return (cause as { code?: string })?.code === "23505";
-}

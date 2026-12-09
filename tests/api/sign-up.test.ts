@@ -16,7 +16,13 @@ describe("sign up", () => {
     const me = await agent.get("/api/me");
     expect(me.status).toBe(200);
     expect(me.body).toEqual({
-      user: { id: expect.any(String), name: "Giulia Rossi", email: details.email, role: "admin" },
+      user: {
+        id: expect.any(String),
+        name: "Giulia Rossi",
+        email: details.email,
+        role: "admin",
+        mustChangePassword: false,
+      },
       business: {
         id: expect.any(String),
         name: "Corner Café",

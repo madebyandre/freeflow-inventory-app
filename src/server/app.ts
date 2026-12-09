@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import { accountsRouter } from "./accounts/routes.js";
+import { usersRouter } from "./accounts/users-routes.js";
 import { createAuth } from "./auth.js";
 import type { AppDependencies } from "./dependencies.js";
 import { apiNotFound, errorHandler } from "./errors.js";
@@ -17,6 +18,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use(express.json());
   app.use("/api/health", healthRouter(deps));
   app.use("/api", accountsRouter(deps, auth));
+  app.use("/api/users", usersRouter(deps, auth));
   app.use("/api", apiNotFound);
   app.use(errorHandler);
   return app;
