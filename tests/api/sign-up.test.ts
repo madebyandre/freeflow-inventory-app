@@ -67,10 +67,17 @@ describe("sign up", () => {
     ]);
   });
 
-  it("refuses an empty request", async () => {
+  it("refuses an empty request with a readable message for every field", async () => {
     const response = await request(app).post("/api/sign-up");
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("validation_error");
+    expect(response.body.error.fields).toEqual({
+      businessName: "Enter your Business's name.",
+      currency: "Choose a valid currency.",
+      name: "Enter your name.",
+      email: "Enter a valid email address.",
+      password: "Use at least 8 characters.",
+    });
   });
 });

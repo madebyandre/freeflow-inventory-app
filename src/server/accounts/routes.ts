@@ -15,27 +15,27 @@ import { actorOf, forwardCookies, requireSignedIn } from "./session.js";
 
 const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));
 
-const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
+const email = z.string({ error: "Enter a valid email address." }).trim().toLowerCase().pipe(z.email("Enter a valid email address."));
 const password = z
-  .string()
+  .string({ error: "Use at least 8 characters." })
   .min(8, "Use at least 8 characters.")
   .max(128, "Use at most 128 characters.");
 
 const signUpBody = z.object({
-  businessName: z.string().trim().min(1, "Enter your Business's name.").max(120),
+  businessName: z.string({ error: "Enter your Business's name." }).trim().min(1, "Enter your Business's name.").max(120),
   currency: z
-    .string()
+    .string({ error: "Choose a valid currency." })
     .trim()
     .toUpperCase()
     .refine((code) => supportedCurrencies.has(code), "Choose a valid currency."),
-  name: z.string().trim().min(1, "Enter your name.").max(120),
+  name: z.string({ error: "Enter your name." }).trim().min(1, "Enter your name.").max(120),
   email,
   password,
 });
 
 const logInBody = z.object({
   email,
-  password: z.string().min(1, "Enter your password."),
+  password: z.string({ error: "Enter your password." }).min(1, "Enter your password."),
 });
 
 export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Router {

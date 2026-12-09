@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** done locally. Production needs `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and migrations 0001–0002 on Neon before the next deploy (see README).
+**Status:** done (deployed and verified in production on 2026-12-09)
 
 _Implementation note: the organization plugin mentioned above was replaced by a Freeflow-owned Business table (ADR-0004)._
 
