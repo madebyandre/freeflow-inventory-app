@@ -19,6 +19,9 @@ test("a business owner signs up, logs out and logs back in", async ({ page }) =>
   await expect(page).toHaveURL(/\/app\/?$/);
   await expect(page.getByText(businessName)).toBeVisible();
 
+  await page.reload();
+  await expect(page.getByText(businessName)).toBeVisible();
+
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/app\/log-in$/);
 
@@ -43,5 +46,7 @@ test("wrong credentials show a clear message", async ({ page }) => {
   await page.getByLabel("Password").fill("wrong password");
   await page.getByRole("button", { name: "Log in" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("don't match an account");
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("don't match an account");
+  await expect(alert).toBeFocused();
 });

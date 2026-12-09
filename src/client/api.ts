@@ -1,3 +1,5 @@
+import type { Actor } from "../shared/actor";
+
 /** A failed API call, carrying the server's `{ error: { code, message } }`. */
 export class ApiError extends Error {
   constructor(
@@ -11,10 +13,8 @@ export class ApiError extends Error {
   }
 }
 
-export interface Me {
-  user: { id: string; name: string; email: string; role: "admin" | "staff" };
-  business: { id: string; name: string; currency: string; deadStockWindowDays: number };
-}
+/** The signed-in User and their Business (GET /api/me). */
+export type Me = Actor;
 
 /** Calls the Freeflow API on the same domain, sending the session cookie. */
 export async function api<T = void>(

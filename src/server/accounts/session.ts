@@ -3,14 +3,11 @@ import { eq } from "drizzle-orm";
 import type { Request, RequestHandler, Response } from "express";
 import type { Auth } from "../auth.js";
 import type { Database } from "../db/client.js";
-import { business, type UserRole } from "../db/schema.js";
+import { type Actor, isUserRole } from "../../shared/actor.js";
+import { business } from "../db/schema.js";
 import { AppError } from "../errors.js";
 
-/** The signed-in User and their Business, as every authenticated endpoint sees them. */
-export interface Actor {
-  user: { id: string; name: string; email: string; role: UserRole };
-  business: { id: string; name: string; currency: string; deadStockWindowDays: number };
-}
+export type { Actor };
 
 const actorKey = "actor";
 
@@ -39,6 +36,8 @@ export function actorOf(res: Response): Actor {
 async function findActor(auth: Auth, db: Database, req: Request): Promise<Actor | null> {
   const found = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
   if (!found) return null;
+  const role = found.user.role;
+  if (!isUserRole(role)) throw new Error(`User ${found.user.id} has an unknown role: ${String(role)}`);
 
   const [ownBusiness] = await db
     .select()
@@ -51,7 +50,7 @@ async function findActor(auth: Auth, db: Database, req: Request): Promise<Actor 
       id: found.user.id,
       name: found.user.name,
       email: found.user.email,
-      role: found.user.role as UserRole,
+      role,
     },
     business: {
       id: ownBusiness.id,

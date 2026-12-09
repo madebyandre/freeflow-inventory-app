@@ -3,13 +3,14 @@ import { APIError } from "better-auth/api";
 import { hashPassword } from "better-auth/crypto";
 import { fromNodeHeaders } from "better-auth/node";
 import { eq } from "drizzle-orm";
-import { Router } from "express";
+import { type Request, type Response, Router } from "express";
 import { z } from "zod";
 import type { Auth } from "../auth.js";
 import { account, business, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
+import { logInLimit } from "./log-in-limit.js";
 import { actorOf, forwardCookies, requireSignedIn } from "./session.js";
 
 const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));
@@ -40,6 +41,17 @@ const logInBody = z.object({
 export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Router {
   const router = Router();
   const signedIn = requireSignedIn(auth, db);
+  const limit = logInLimit(db, clock);
+
+  /** Signs the User in with Better Auth and sets the session cookie on the response. */
+  async function signIn(req: Request, res: Response, credentials: { email: string; password: string }) {
+    const result = await auth.api.signInEmail({
+      body: credentials,
+      headers: fromNodeHeaders(req.headers),
+      returnHeaders: true,
+    });
+    forwardCookies(result.headers, res);
+  }
 
   /** Creates a Business with the new User as its Admin, then signs them in. */
   router.post("/sign-up", async (req, res) => {
@@ -83,31 +95,30 @@ export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
       throw error;
     }
 
-    const signIn = await auth.api.signInEmail({
-      body: { email: input.email, password: input.password },
-      headers: fromNodeHeaders(req.headers),
-      returnHeaders: true,
-    });
-    forwardCookies(signIn.headers, res);
+    await signIn(req, res, { email: input.email, password: input.password });
     res.status(201).json({ ok: true });
   });
 
   /** Logs in with email and password. */
   router.post("/session", async (req, res) => {
     const input = parseBody(logInBody, req.body);
+    if (await limit.isBlocked(input.email)) {
+      throw new AppError(
+        429,
+        "too_many_attempts",
+        "Too many wrong passwords for this email. Wait 15 minutes, then try again.",
+      );
+    }
     try {
-      const signIn = await auth.api.signInEmail({
-        body: input,
-        headers: fromNodeHeaders(req.headers),
-        returnHeaders: true,
-      });
-      forwardCookies(signIn.headers, res);
+      await signIn(req, res, input);
     } catch (error) {
       if (error instanceof APIError) {
+        await limit.recordFailure(input.email);
         throw new AppError(401, "invalid_credentials", "That email and password don't match an account.");
       }
       throw error;
     }
+    await limit.clear(input.email);
     res.status(204).end();
   });
 

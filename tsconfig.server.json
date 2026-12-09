@@ -8,5 +8,5 @@
     "moduleResolution": "NodeNext",
     "types": ["node"]
   },
-  "include": ["src/server", "api", "tests", "*.config.ts"]
+  "include": ["src/server", "src/shared", "api", "tests", "*.config.ts"]
 }

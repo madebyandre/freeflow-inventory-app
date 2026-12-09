@@ -1,4 +1,5 @@
-import { boolean, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { userRoles } from "../../shared/actor.js";
 
 // ---------------------------------------------------------------------------
 // Freeflow's own tables
@@ -14,13 +15,24 @@ export const business = pgTable("business", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
 
+/**
+ * Wrong-password attempts, used to slow down password guessing. Stored in
+ * Postgres because serverless instances don't share memory.
+ */
+export const failedLogIn = pgTable(
+  "failed_log_in",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("failed_log_in_email_attempted_at_idx").on(table.email, table.attemptedAt)],
+);
+
 // ---------------------------------------------------------------------------
 // Better Auth's tables (ADR-0004). Column names follow Better Auth's core
 // schema; `user` also carries Freeflow's Business, role and account flags.
 // ---------------------------------------------------------------------------
-
-export const userRoles = ["admin", "staff"] as const;
-export type UserRole = (typeof userRoles)[number];
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),

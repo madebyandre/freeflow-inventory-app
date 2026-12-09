@@ -32,7 +32,7 @@ npm run test:e2e          # Playwright journeys against a production build (desk
 npm run typecheck
 ```
 
-API tests build the real app through `createApp({ db, clock })`, with a clock the tests control, so time-based rules can be tested by moving "now".
+API tests build the real app through `createApp({ db, clock, auth })`, with a clock the tests control, so time-based rules can be tested by moving "now".
 
 ## Conventions
 

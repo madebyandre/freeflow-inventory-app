@@ -1,48 +1,29 @@
-import { type FormEvent, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useNavigate } from "react-router";
-import { ApiError, api } from "@/api";
+import { api } from "@/api";
 import { AuthLayout } from "@/components/auth-layout";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
+import { useFormSubmit } from "@/hooks/use-form-submit";
 import { Label } from "@/components/ui/label";
 
 export function SignUpPage() {
   const navigate = useNavigate();
   const currencies = useCurrencies();
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string>();
-  const [submitting, setSubmitting] = useState(false);
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setSubmitting(true);
-    setFieldErrors({});
-    setFormError(undefined);
-    try {
-      await api("/sign-up", {
-        method: "POST",
-        body: {
-          businessName: form.get("businessName"),
-          currency: form.get("currency"),
-          name: form.get("name"),
-          email: form.get("email"),
-          password: form.get("password"),
-        },
-      });
-      navigate("/", { replace: true });
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setFieldErrors(error.fields);
-        setFormError(error.code === "validation_error" ? "Please fix the fields below." : error.message);
-      } else {
-        setFormError("Something went wrong. Please try again.");
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const { onSubmit, submitting, fieldErrors, formError, errorRef } = useFormSubmit(async (form) => {
+    await api("/sign-up", {
+      method: "POST",
+      body: {
+        businessName: form.get("businessName"),
+        currency: form.get("currency"),
+        name: form.get("name"),
+        email: form.get("email"),
+        password: form.get("password"),
+      },
+    });
+    navigate("/", { replace: true });
+  });
 
   return (
     <AuthLayout
@@ -58,7 +39,7 @@ export function SignUpPage() {
       }
     >
       <form className="grid gap-4" onSubmit={onSubmit} noValidate>
-        <FormError message={formError} />
+        <FormError message={formError} ref={errorRef} />
         <FormField
           name="businessName"
           label="Business name"

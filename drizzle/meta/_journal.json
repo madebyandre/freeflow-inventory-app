@@ -15,6 +15,13 @@
       "when": 1796806114862,
       "tag": "0001_auth_and_business",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796806480600,
+      "tag": "0002_failed_log_in",
+      "breakpoints": true
     }
   ]
 }

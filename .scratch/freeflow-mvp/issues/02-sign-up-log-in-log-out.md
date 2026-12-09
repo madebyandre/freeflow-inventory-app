@@ -4,13 +4,15 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done locally. Production needs `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and migrations 0001–0002 on Neon before the next deploy (see README).
 
-- [ ] Signing up creates the User, the Business and the Admin membership together, so either all three exist or none does
-- [ ] The Business stores its name, currency and a Dead Stock Window of 30 days
-- [ ] Logging in and out works, and the session survives a page reload and a return visit
-- [ ] Signed-out visitors to `/app` are sent to log in, and signed-out calls to protected API endpoints get the standard error
-- [ ] A test helper creates a Business with a signed-in Admin. Later tickets reuse it, and it's written so it can grow to add Staff in ticket 03
-- [ ] A test with two Businesses proves one Business's session can't read the other's Business details
-- [ ] The sign-up and log-in forms are accessible (labels, focus, error messages) and work on phones
-- [ ] The landing page's "Sign up" and "Log in" links lead to these forms
+_Implementation note: the organization plugin mentioned above was replaced by a Freeflow-owned Business table (ADR-0004)._
+
+- [x] Signing up creates the User, the Business and the Admin membership together, so either all three exist or none does
+- [x] The Business stores its name, currency and a Dead Stock Window of 30 days
+- [x] Logging in and out works, and the session survives a page reload and a return visit
+- [x] Signed-out visitors to `/app` are sent to log in, and signed-out calls to protected API endpoints get the standard error
+- [x] A test helper creates a Business with a signed-in Admin. Later tickets reuse it, and it's written so it can grow to add Staff in ticket 03
+- [x] A test with two Businesses proves one Business's session can't read the other's Business details
+- [x] The sign-up and log-in forms are accessible (labels, focus, error messages) and work on phones
+- [x] The landing page's "Sign up" and "Log in" links lead to these forms
