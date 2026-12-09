@@ -6,11 +6,12 @@ import { z } from "zod";
 import type { Auth } from "../auth.js";
 import { business, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
+import { isUniqueViolation } from "../db/errors.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 import { emailField, passwordField } from "./fields.js";
 import { logInLimit } from "./log-in-limit.js";
-import { emailTaken, endSessions, insertUserWithPassword, isUniqueViolation } from "./user-records.js";
+import { emailTaken, endSessions, insertUserWithPassword } from "./user-records.js";
 import { actorOf, forwardCookies, requireSignedIn } from "./session.js";
 
 const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));

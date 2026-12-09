@@ -59,9 +59,3 @@ export async function insertUserWithPassword(
 export function emailTaken(): AppError {
   return new AppError(409, "email_taken", "That email is already used by another User.");
 }
-
-/** True when Postgres refused a duplicate value, e.g. an email already in use. */
-export function isUniqueViolation(error: unknown): boolean {
-  const cause = (error as { cause?: { code?: string } })?.cause ?? error;
-  return (cause as { code?: string })?.code === "23505";
-}

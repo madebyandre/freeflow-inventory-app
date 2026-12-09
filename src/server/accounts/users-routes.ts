@@ -6,6 +6,7 @@ import { type BusinessUser, userRoles } from "../../shared/actor.js";
 import type { Auth } from "../auth.js";
 import { account, business, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
+import { isUniqueViolation } from "../db/errors.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 import { emailField, passwordField, personNameField } from "./fields.js";
@@ -14,7 +15,6 @@ import {
   emailTaken,
   endSessions,
   insertUserWithPassword,
-  isUniqueViolation,
   type Transaction,
 } from "./user-records.js";
 

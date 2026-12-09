@@ -1,4 +1,5 @@
-import { boolean, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { userRoles } from "../../shared/actor.js";
 
 // ---------------------------------------------------------------------------
@@ -14,6 +15,35 @@ export const business = pgTable("business", {
   deadStockWindowDays: integer("dead_stock_window_days").notNull().default(30),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
+
+/**
+ * Something the Business stocks and sells (see GLOSSARY.md). Prices are whole
+ * numbers in the currency's smallest unit. SKUs are unique within a Business,
+ * ignoring case.
+ */
+export const product = pgTable(
+  "product",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => business.id, { onDelete: "cascade" }),
+    sku: text("sku").notNull(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    costPrice: integer("cost_price").notNull(),
+    salePrice: integer("sale_price").notNull(),
+    reorderPoint: integer("reorder_point").notNull(),
+    /** Derived from the Product's Stock Movements; only the Stock Ledger writes it (ADR-0001). */
+    onHandQuantity: integer("on_hand_quantity").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("product_business_sku_idx").on(table.businessId, sql`lower(${table.sku})`),
+    index("product_business_category_idx").on(table.businessId, table.category),
+  ],
+);
 
 /**
  * Wrong-password attempts, used to slow down password guessing. Stored in
