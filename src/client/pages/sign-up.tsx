@@ -4,6 +4,7 @@ import { api } from "@/api";
 import { AuthLayout } from "@/components/auth-layout";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
+import { NativeSelect } from "@/components/native-select";
 import { Button } from "@/components/ui/button";
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { Label } from "@/components/ui/label";
@@ -49,20 +50,19 @@ export function SignUpPage() {
         />
         <div className="grid gap-2">
           <Label htmlFor="currency">Currency</Label>
-          <select
+          <NativeSelect
             id="currency"
             name="currency"
             defaultValue="EUR"
             aria-describedby="currency-hint"
             aria-invalid={fieldErrors.currency ? true : undefined}
-            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
           >
             {currencies.map(({ code, label }) => (
               <option key={code} value={code}>
                 {label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <p id="currency-hint" className="text-sm text-muted-foreground">
             All prices use this currency. It can't be changed later.
           </p>

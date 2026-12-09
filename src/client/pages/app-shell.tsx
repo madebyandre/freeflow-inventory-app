@@ -21,6 +21,7 @@ export function AppShell() {
 
   const links = [
     { to: "/", label: "Dashboard", end: true },
+    { to: "/products", label: "Products", end: false },
     ...(me.user.role === "admin" ? [{ to: "/users", label: "Users", end: false }] : []),
   ];
 

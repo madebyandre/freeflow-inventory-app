@@ -118,7 +118,7 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
   return router;
 }
 
-/** Makes `%`, `_` and `\\` in a search match themselves in an ILIKE pattern. */
+/** Makes `%`, `_` and backslash in a search match themselves in an ILIKE pattern. */
 function escapeLike(text: string) {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }

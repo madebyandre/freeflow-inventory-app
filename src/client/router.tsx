@@ -1,11 +1,16 @@
 import { createBrowserRouter, type LoaderFunctionArgs, redirect } from "react-router";
 import type { BusinessUser } from "../shared/actor";
+import type { Product } from "../shared/product";
 import { ApiError, api, type Me } from "@/api";
 import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
 import { HomePage } from "@/pages/home";
 import { LogInPage } from "@/pages/log-in";
 import { NotFoundPage } from "@/pages/not-found";
+import { ProductDetailPage } from "@/pages/product-detail";
+import { ProductFormPage, type ProductFormData } from "@/pages/product-form";
+import { ProductsPage, type ProductsData } from "@/pages/products";
+import { RouteErrorPage } from "@/pages/route-error";
 import { SignUpPage } from "@/pages/sign-up";
 import { UsersPage } from "@/pages/users";
 
@@ -37,10 +42,41 @@ async function redirectIfSignedIn(): Promise<null> {
 }
 
 /** Admin-only pages send Staff back to the dashboard. */
-async function loadUsers({ request }: LoaderFunctionArgs): Promise<BusinessUser[]> {
+async function requireAdmin(): Promise<void> {
   const me = await requireMe();
   if (me.user.role !== "admin") throw redirect("/");
+}
+
+async function loadUsers({ request }: LoaderFunctionArgs): Promise<BusinessUser[]> {
+  await requireAdmin();
   return api<BusinessUser[]>("/users", { signal: request.signal });
+}
+
+async function loadProducts({ request }: LoaderFunctionArgs): Promise<ProductsData> {
+  const query = new URL(request.url).searchParams;
+  const params = new URLSearchParams();
+  for (const key of ["search", "category"]) {
+    const value = query.get(key)?.trim();
+    if (value) params.set(key, value);
+  }
+  const [products, categories] = await Promise.all([
+    api<Product[]>(`/products?${params}`, { signal: request.signal }),
+    api<string[]>("/products/categories", { signal: request.signal }),
+  ]);
+  return { products, categories };
+}
+
+async function loadProduct({ params, request }: LoaderFunctionArgs): Promise<Product> {
+  return api<Product>(`/products/${params.productId}`, { signal: request.signal });
+}
+
+async function loadProductForm(args: LoaderFunctionArgs): Promise<ProductFormData> {
+  await requireAdmin();
+  const [product, categories] = await Promise.all([
+    args.params.productId ? loadProduct(args) : undefined,
+    api<string[]>("/products/categories", { signal: args.request.signal }),
+  ]);
+  return { product, categories };
 }
 
 export const router = createBrowserRouter(
@@ -54,8 +90,17 @@ export const router = createBrowserRouter(
       loader: requireMe,
       element: <AppShell />,
       children: [
-        { index: true, element: <HomePage /> },
-        { path: "users", loader: loadUsers, element: <UsersPage /> },
+        {
+          errorElement: <RouteErrorPage />,
+          children: [
+            { index: true, element: <HomePage /> },
+            { path: "products", loader: loadProducts, element: <ProductsPage /> },
+            { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
+            { path: "products/:productId", loader: loadProduct, element: <ProductDetailPage /> },
+            { path: "products/:productId/edit", loader: loadProductForm, element: <ProductFormPage /> },
+            { path: "users", loader: loadUsers, element: <UsersPage /> },
+          ],
+        },
       ],
     },
     { path: "*", element: <NotFoundPage /> },

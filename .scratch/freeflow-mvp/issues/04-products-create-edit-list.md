@@ -4,15 +4,15 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done (deploy pending)
 
-- [ ] An Admin can create a Product with every field, and prices are stored as whole numbers in the currency's smallest unit
-- [ ] Creating or editing a Product with a SKU already used in the same Business is refused with an error saying the SKU is taken. The same SKU in another Business is fine
-- [ ] An Admin can edit every field, including the SKU
-- [ ] Category suggestions return the Business's distinct Categories in use
-- [ ] The Product list can be searched by SKU or name and filtered by Category, and shows On-hand Quantity
-- [ ] Staff can view the list and detail pages, but creating or editing is refused on the server and hidden in the interface
-- [ ] One Business can never read or change another Business's Products
-- [ ] Money is shown in the Business's currency format
-- [ ] A Business with no Products sees an empty state that points to adding one (and later to importing)
-- [ ] The forms are accessible and work on phones
+- [x] An Admin can create a Product with every field, and prices are stored as whole numbers in the currency's smallest unit
+- [x] Creating or editing a Product with a SKU already used in the same Business is refused with an error saying the SKU is taken. The same SKU in another Business is fine
+- [x] An Admin can edit every field, including the SKU
+- [x] Category suggestions return the Business's distinct Categories in use
+- [x] The Product list can be searched by SKU or name and filtered by Category, and shows On-hand Quantity
+- [x] Staff can view the list and detail pages, but creating or editing is refused on the server and hidden in the interface
+- [x] One Business can never read or change another Business's Products
+- [x] Money is shown in the Business's currency format
+- [x] A Business with no Products sees an empty state that points to adding one (and later to importing)
+- [x] The forms are accessible and work on phones

@@ -1,15 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page, test } from "@playwright/test";
-
-async function signUp(page: Page, email: string, businessName: string) {
-  await page.goto("/app/sign-up");
-  await page.getByLabel("Business name").fill(businessName);
-  await page.getByLabel("Your name").fill("Grace Turner");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText(businessName)).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { signUp } from "./support.js";
 
 test("an Admin adds Staff, who must change their password and can't reach Admin pages", async ({ page }) => {
   const id = randomUUID().slice(0, 8);
