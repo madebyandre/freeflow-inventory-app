@@ -6,7 +6,7 @@ This ticket sets up the conventions every later ticket follows: the app factory,
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done (deployed and verified at https://freeflow-inventory-app.vercel.app on 2026-12-09)
 
 **Human steps: stop and ask the user when you reach them.** The user sets these up themselves and asked to be told when the time comes:
 1. Install a Docker tool (Docker Desktop, OrbStack or Colima, all free for personal use) so that `docker compose up` can run Postgres locally. This is needed before the first API test against a database.
@@ -15,15 +15,15 @@ This ticket sets up the conventions every later ticket follows: the app factory,
 
 The user does all `git push`es. The agent only commits.
 
-- [ ] `docker compose up` starts a local Postgres, and one command applies the Drizzle migrations to it
-- [ ] The Express app is created by a factory that takes the database and a clock. The Vercel entry point, the local dev server and the tests all use the same factory
-- [ ] Vitest + Supertest tests run against the Docker Postgres with a clean database, and a test for `/api/health` passes
-- [ ] Tests can set "now" through the injected clock, and no production code reads the system time directly
-- [ ] Unknown `/api` routes and thrown errors return the standard JSON error shape
-- [ ] Playwright runs one smoke test: the landing page loads and its "Log in" link reaches the `/app` shell
-- [ ] The landing page lives in its own folder, separate from the app's code, so a separate design agent can own it
-- [ ] Tailwind and shadcn/ui are set up in the app shell, which is usable on phone-sized screens
-- [ ] Locally the API uses a normal Postgres connection, and in production it uses Neon's serverless driver
-- [ ] The deployed Vercel URL serves the landing page at `/`, the app shell at `/app` and a working `/api/health`, with no CORS
-- [ ] Everything used is free, with no paid services and nothing that needs a card
-- [ ] The README explains how to run it locally (Docker, migrations, dev server, tests)
+- [x] `docker compose up` starts a local Postgres, and one command applies the Drizzle migrations to it
+- [x] The Express app is created by a factory that takes the database and a clock. The Vercel entry point, the local dev server and the tests all use the same factory
+- [x] Vitest + Supertest tests run against the Docker Postgres with a clean database, and a test for `/api/health` passes
+- [x] Tests can set "now" through the injected clock, and no production code reads the system time directly
+- [x] Unknown `/api` routes and thrown errors return the standard JSON error shape
+- [x] Playwright runs one smoke test: the landing page loads and its "Log in" link reaches the `/app` shell
+- [x] The landing page lives in its own folder, separate from the app's code, so a separate design agent can own it
+- [x] Tailwind and shadcn/ui are set up in the app shell, which is usable on phone-sized screens
+- [x] Locally the API uses a normal Postgres connection, and in production it uses Neon's serverless driver
+- [x] The deployed Vercel URL serves the landing page at `/`, the app shell at `/app` and a working `/api/health`, with no CORS
+- [x] Everything used is free, with no paid services and nothing that needs a card
+- [x] The README explains how to run it locally (Docker, migrations, dev server, tests)

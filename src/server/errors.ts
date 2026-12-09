@@ -18,7 +18,9 @@ export class AppError extends Error {
 }
 
 export const apiNotFound: RequestHandler = (req, _res, next) => {
-  next(new AppError(404, "not_found", `No API route for ${req.method} ${req.originalUrl}`));
+  // The path only: on Vercel the rewrite to the Function appends a ?path= query.
+  const path = req.originalUrl.split("?")[0];
+  next(new AppError(404, "not_found", `No API route for ${req.method} ${path}`));
 };
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
