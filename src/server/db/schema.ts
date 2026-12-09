@@ -18,8 +18,9 @@ export const business = pgTable("business", {
 
 /**
  * Something the Business stocks and sells (see GLOSSARY.md). Prices are whole
- * numbers in the currency's smallest unit. SKUs are unique within a Business,
- * ignoring case.
+ * numbers in the currency's smallest unit, capped so one fits an integer; sum
+ * them across Products as bigint. SKUs are unique within a Business ignoring
+ * case, so look a SKU up (and upsert) by lower(sku), as the index does.
  */
 export const product = pgTable(
   "product",

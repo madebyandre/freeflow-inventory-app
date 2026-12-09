@@ -185,4 +185,23 @@ describe("Products", () => {
     expect(response.status).toBe(400);
     expect(Object.keys(response.body.error.fields).sort()).toEqual(["costPrice", "reorderPoint", "salePrice", "sku"]);
   });
+
+  it("reuses an existing Category's spelling when one is typed in another case", async () => {
+    const { admin } = await signUpBusiness(app);
+    await admin.post("/api/products").send(espresso);
+
+    const created = await admin.post("/api/products").send({ ...espresso, sku: "TEA-1", category: " coffee " });
+
+    expect(created.body.category).toBe("Coffee");
+    expect((await admin.get("/api/products/categories")).body).toEqual(["Coffee"]);
+  });
+
+  it("refuses prices too large to add up safely", async () => {
+    const { admin } = await signUpBusiness(app);
+
+    const response = await admin.post("/api/products").send({ ...espresso, costPrice: 100_000_001 });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.fields.costPrice).toBeDefined();
+  });
 });

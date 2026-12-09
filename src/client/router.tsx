@@ -52,6 +52,10 @@ async function loadUsers({ request }: LoaderFunctionArgs): Promise<BusinessUser[
   return api<BusinessUser[]>("/users", { signal: request.signal });
 }
 
+function loadCategories(signal: AbortSignal): Promise<string[]> {
+  return api<string[]>("/products/categories", { signal });
+}
+
 async function loadProducts({ request }: LoaderFunctionArgs): Promise<ProductsData> {
   const query = new URL(request.url).searchParams;
   const params = new URLSearchParams();
@@ -61,7 +65,7 @@ async function loadProducts({ request }: LoaderFunctionArgs): Promise<ProductsDa
   }
   const [products, categories] = await Promise.all([
     api<Product[]>(`/products?${params}`, { signal: request.signal }),
-    api<string[]>("/products/categories", { signal: request.signal }),
+    loadCategories(request.signal),
   ]);
   return { products, categories };
 }
@@ -74,7 +78,7 @@ async function loadProductForm(args: LoaderFunctionArgs): Promise<ProductFormDat
   await requireAdmin();
   const [product, categories] = await Promise.all([
     args.params.productId ? loadProduct(args) : undefined,
-    api<string[]>("/products/categories", { signal: args.request.signal }),
+    loadCategories(args.request.signal),
   ]);
   return { product, categories };
 }

@@ -13,7 +13,7 @@ export function ProductDetailPage() {
   const figures = [
     { label: "SKU", value: product.sku },
     { label: "Category", value: product.category },
-    { label: "On hand", value: product.onHandQuantity },
+    { label: "On-hand Quantity", value: product.onHandQuantity },
     { label: "Reorder Point", value: product.reorderPoint },
     { label: "Cost Price", value: money(product.costPrice) },
     { label: "Sale Price", value: money(product.salePrice) },

@@ -10,12 +10,16 @@ import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 
-/** Money in the currency's smallest unit: a whole number, never negative. */
+/**
+ * Money in the currency's smallest unit: a whole number, never negative. The
+ * cap (1,000,000.00 in a two-decimal currency) keeps one price well inside a
+ * Postgres integer; totals across Products must still be summed as bigint.
+ */
 const moneyField = z
   .number({ error: "Enter an amount." })
-  .int("Enter an amount in whole cents.")
+  .int("Enter a whole number of the currency's smallest unit.")
   .min(0, "Enter an amount of 0 or more.")
-  .max(1_000_000_000, "That amount is too large.");
+  .max(100_000_000, "That amount is too large.");
 
 const productBody = z.object({
   sku: z
@@ -82,11 +86,12 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
 
   /** Creates a Product with nothing on hand. */
   router.post("/", requireAdmin, async (req, res) => {
-    const input = parseBody(productBody, req.body);
+    const businessId = actorOf(res).business.id;
+    const input = await withExistingCategory(businessId, parseBody(productBody, req.body));
     const now = clock.now();
     const [row] = await db
       .insert(product)
-      .values({ ...input, businessId: actorOf(res).business.id, createdAt: now, updatedAt: now })
+      .values({ ...input, businessId, createdAt: now, updatedAt: now })
       .returning()
       .catch(rethrowSkuTaken);
     res.status(201).json(toProduct(row!));
@@ -104,16 +109,30 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
 
   /** Replaces a Product's details. The SKU can change: history belongs to the Product. */
   router.patch<{ productId: string }>("/:productId", requireAdmin, async (req, res) => {
-    const input = parseBody(productBody, req.body);
+    const businessId = actorOf(res).business.id;
+    const input = await withExistingCategory(businessId, parseBody(productBody, req.body));
     const [row] = await db
       .update(product)
       .set({ ...input, updatedAt: clock.now() })
-      .where(ofBusiness(actorOf(res).business.id, req.params.productId))
+      .where(ofBusiness(businessId, req.params.productId))
       .returning()
       .catch(rethrowSkuTaken);
     if (!row) throw productNotFound();
     res.json(toProduct(row));
   });
+
+  /**
+   * Uses the spelling of a Category the Business already has when the typed one
+   * differs only in case, so "coffee" joins "Coffee" instead of starting a new one.
+   */
+  async function withExistingCategory<T extends { category: string }>(businessId: string, input: T): Promise<T> {
+    const [existing] = await db
+      .select({ category: product.category })
+      .from(product)
+      .where(and(eq(product.businessId, businessId), sql`lower(${product.category}) = lower(${input.category})`))
+      .limit(1);
+    return existing ? { ...input, category: existing.category } : input;
+  }
 
   return router;
 }

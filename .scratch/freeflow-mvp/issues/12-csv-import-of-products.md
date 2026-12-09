@@ -15,3 +15,5 @@
 - [ ] Staff can't import (refused on the server, hidden in the interface)
 - [ ] An import only ever affects the signed-in Business
 - [ ] Playwright journey: sign up → import a CSV → record an In and an Out → the dashboard shows the expected Stock Value, Low Stock and Margin
+
+**Note from ticket 04:** SKUs are unique per Business ignoring case (unique index on `(business_id, lower(sku))`). Match existing SKUs with `lower(sku)` so "abc" and "ABC" update the same Product instead of failing with sku_taken. Category spelling is reused case-insensitively on create and edit; the import should do the same.

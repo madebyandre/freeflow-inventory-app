@@ -50,7 +50,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
 16. As an Admin, I want to reactivate a deactivated User, so that a returning team member keeps their history.
 17. As an Admin, I want to change a User between Admin and Staff, so that I can hand over or share management.
 18. As an Admin, I want Freeflow to stop me demoting or deactivating the last active Admin, so that my Business is never left without anyone who can manage it.
-19. As a Staff User, I want pages and actions I'm not allowed to use (Products, Users, settings, import) to be hidden from me, so that the app stays simple for me.
+19. As a Staff User, I want pages and actions I'm not allowed to use (creating and editing Products, Users, settings, import) to be hidden from me, so that the app stays simple for me.
 20. As a business owner, I want the server to refuse Staff actions that only Admins may take, even if someone calls the API directly, so that the permissions are real.
 21. As a business owner, I want no other Business to be able to see or change my data, so that my numbers stay private.
 
