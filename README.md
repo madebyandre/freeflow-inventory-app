@@ -45,7 +45,10 @@ API tests build the real app through `createApp({ db, clock })`, with a clock th
 
 1. Create a Neon project (free plan) and copy its **pooled** connection string.
 2. Apply migrations to it once, and again after each schema change: `DATABASE_URL="<neon pooled url>" npm run db:migrate`.
-3. Import the repo into Vercel (Hobby). Leave the framework preset as "Other", since `vercel.json` already sets the build. Add `DATABASE_URL` with the same Neon pooled URL.
+3. Import the repo into Vercel (Hobby). Leave the framework preset as "Other", since `vercel.json` already sets the build. Add these environment variables:
+   - `DATABASE_URL`: the same Neon pooled URL.
+   - `BETTER_AUTH_SECRET`: a new random secret, made with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+   - `BETTER_AUTH_URL`: the app's public URL, e.g. `https://freeflow-inventory-app.vercel.app`.
 
 ## Other scripts
 

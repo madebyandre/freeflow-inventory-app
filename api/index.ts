@@ -3,8 +3,8 @@
 import { createApp } from "../src/server/app.js";
 import { systemClock } from "../src/server/clock.js";
 import { connectDatabase } from "../src/server/db/client.js";
-import { requireEnv } from "../src/server/env.js";
+import { authConfigFromEnv, requireEnv } from "../src/server/env.js";
 
 const { db } = connectDatabase(requireEnv("DATABASE_URL"));
 
-export default createApp({ db, clock: systemClock });
+export default createApp({ db, clock: systemClock, auth: authConfigFromEnv() });

@@ -7,7 +7,7 @@ import { createServer as createViteServer } from "vite";
 import { createApp } from "./app.js";
 import { systemClock } from "./clock.js";
 import { connectDatabase } from "./db/client.js";
-import { requireEnv } from "./env.js";
+import { authConfigFromEnv, requireEnv } from "./env.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const port = Number(process.env.PORT ?? 3000);
@@ -20,7 +20,7 @@ const vite = await createViteServer({
 });
 
 const server = express();
-server.use(createApp({ db, clock: systemClock }));
+server.use(createApp({ db, clock: systemClock, auth: authConfigFromEnv() }));
 // Landing page first: Vite's SPA fallback would otherwise answer "/" with the app.
 server.use(express.static(path.join(root, "landing")));
 server.use(vite.middlewares);

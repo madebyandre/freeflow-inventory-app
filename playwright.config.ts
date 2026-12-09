@@ -16,7 +16,7 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: "npm run build && npm run preview",
+    command: "npm run db:migrate && npm run build && npm run preview",
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     env: { PORT: String(port) },

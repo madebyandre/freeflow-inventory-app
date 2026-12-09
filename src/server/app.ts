@@ -1,4 +1,6 @@
 import express, { type Express } from "express";
+import { accountsRouter } from "./accounts/routes.js";
+import { createAuth } from "./auth.js";
 import type { AppDependencies } from "./dependencies.js";
 import { apiNotFound, errorHandler } from "./errors.js";
 import { healthRouter } from "./routes/health.js";
@@ -8,10 +10,13 @@ import { healthRouter } from "./routes/health.js";
  * all create the app through this factory, so they differ only in what they pass in.
  */
 export function createApp(deps: AppDependencies): Express {
+  const auth = createAuth(deps.db, deps.auth);
+
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json());
   app.use("/api/health", healthRouter(deps));
+  app.use("/api", accountsRouter(deps, auth));
   app.use("/api", apiNotFound);
   app.use(errorHandler);
   return app;

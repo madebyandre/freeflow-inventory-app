@@ -33,6 +33,10 @@ export function buildTestApp(options: { clock?: TestClock; databaseUrl?: string 
   const clock = options.clock ?? new TestClock();
   const connection = connectDatabase(options.databaseUrl ?? testDatabaseUrl());
   afterAll(() => connection.close());
-  const app = createApp({ db: connection.db, clock });
+  const app = createApp({
+    db: connection.db,
+    clock,
+    auth: { secret: "test-secret-test-secret-test-secret-0123", baseUrl: "http://localhost:3000" },
+  });
   return { app, clock };
 }

@@ -1,0 +1,47 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+
+test("a business owner signs up, logs out and logs back in", async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  const email = `owner-${id}@freeflow.test`;
+  const businessName = `Corner Café ${id}`;
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign up" }).click();
+
+  await page.getByLabel("Business name").fill(businessName);
+  await page.getByLabel("Currency").selectOption("EUR");
+  await page.getByLabel("Your name").fill("Giulia Rossi");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page).toHaveURL(/\/app\/?$/);
+  await expect(page.getByText(businessName)).toBeVisible();
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/app\/log-in$/);
+
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  await expect(page.getByText(businessName)).toBeVisible();
+});
+
+test("signed-out visitors to the app are sent to log in", async ({ page }) => {
+  await page.goto("/app");
+
+  await expect(page).toHaveURL(/\/app\/log-in$/);
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+});
+
+test("wrong credentials show a clear message", async ({ page }) => {
+  await page.goto("/app/log-in");
+
+  await page.getByLabel("Email").fill("nobody@freeflow.test");
+  await page.getByLabel("Password").fill("wrong password");
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("don't match an account");
+});

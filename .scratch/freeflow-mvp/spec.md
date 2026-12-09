@@ -140,7 +140,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
 
 ### Authentication and accounts
 
-- **Better Auth** handles email/password sessions. Its organization plugin models a **Business**, with membership roles **Admin** and **Staff**.
+- **Better Auth** handles password hashing and sessions, used only through its server API. Its HTTP routes and its organization plugin aren't used: Freeflow has its own Business table, and each User carries its Business and its role (**Admin** or **Staff**) (ADR-0004).
 - Sign-up creates the User, creates a Business (name, currency as an ISO 4217 code, Dead Stock Window = 30) and makes the User its Admin, all in one transaction.
 - Each User belongs to exactly one Business in the MVP.
 - The app sends no email. Admins create Staff with a temporary password, and those accounts carry a **must-change-password** flag that sends the User to a password change before anything else. Admin password reset sets a new temporary password and turns the flag back on.
@@ -187,7 +187,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
 ### Data model (described, not exact)
 
 - **Business**: id, name, currency, Dead Stock Window in days, is-demo flag, created-at.
-- **User** and **membership**: managed by Better Auth. Extra fields: role (Admin or Staff), must-change-password, deactivated.
+- **User**: Better Auth's user table plus Business, role (Admin or Staff), must-change-password and deactivated. Better Auth also owns the session and account (password hash) tables.
 - **Product**: id, Business, SKU (unique per Business), name, Category (free text), Cost Price, Sale Price, Reorder Point, On-hand Quantity (derived), archived flag, created-at and updated-at.
 - **Stock Movement**: id, Business, Product, User, type (In, Out, Adjustment), signed quantity change, Unit Cost (In only), Unit Sale Price and Cost Price at the time of the sale (Out only), Adjustment Reason (Adjustment only), note, created-at. Append-only.
 - **Demo rate-limit record**: IP hash and time.
@@ -198,7 +198,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
 
 All JSON under `/api`, scoped to the session's Business:
 
-- Auth endpoints from Better Auth, plus sign-up-with-Business, change-password, and the demo start.
+- Auth: sign-up-with-Business, log in, log out, the current User and Business, change-password, and the demo start. All are Freeflow endpoints that call Better Auth's server API.
 - Products: list (search, Category filter, include archived), create, update, archive, un-archive, Category suggestions, detail with recent Movements.
 - Movements: record one, list with filters and paging, export CSV with the same filters.
 - Insights: dashboard summary (Stock Value, Low Stock, Dead Stock) and Margin for a period.
