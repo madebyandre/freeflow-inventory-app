@@ -1,15 +1,18 @@
 import { createBrowserRouter, type LoaderFunctionArgs, redirect } from "react-router";
 import type { BusinessUser } from "../shared/actor";
 import type { Product } from "../shared/product";
+import type { StockMovement } from "../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
 import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
 import { HomePage } from "@/pages/home";
 import { LogInPage } from "@/pages/log-in";
 import { NotFoundPage } from "@/pages/not-found";
-import { ProductDetailPage } from "@/pages/product-detail";
+import { ProductDetailPage, type ProductDetailData } from "@/pages/product-detail";
 import { ProductFormPage, type ProductFormData } from "@/pages/product-form";
 import { ProductsPage, type ProductsData } from "@/pages/products";
+import { RecordChooseProductPage } from "@/pages/record-choose-product";
+import { RecordMovementPage } from "@/pages/record-movement";
 import { RouteErrorPage } from "@/pages/route-error";
 import { SignUpPage } from "@/pages/sign-up";
 import { UsersPage } from "@/pages/users";
@@ -74,6 +77,20 @@ async function loadProduct({ params, request }: LoaderFunctionArgs): Promise<Pro
   return api<Product>(`/products/${params.productId}`, { signal: request.signal });
 }
 
+async function loadProductDetail(args: LoaderFunctionArgs): Promise<ProductDetailData> {
+  const [product, movements] = await Promise.all([
+    loadProduct(args),
+    api<StockMovement[]>(`/products/${args.params.productId}/movements`, { signal: args.request.signal }),
+  ]);
+  return { product, movements };
+}
+
+async function loadProductSearch({ request }: LoaderFunctionArgs): Promise<Product[]> {
+  const search = new URL(request.url).searchParams.get("search")?.trim();
+  const params = new URLSearchParams(search ? { search } : {});
+  return api<Product[]>(`/products?${params}`, { signal: request.signal });
+}
+
 async function loadProductForm(args: LoaderFunctionArgs): Promise<ProductFormData> {
   await requireAdmin();
   const [product, categories] = await Promise.all([
@@ -100,7 +117,9 @@ export const router = createBrowserRouter(
             { index: true, element: <HomePage /> },
             { path: "products", loader: loadProducts, element: <ProductsPage /> },
             { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
-            { path: "products/:productId", loader: loadProduct, element: <ProductDetailPage /> },
+            { path: "products/:productId", loader: loadProductDetail, element: <ProductDetailPage /> },
+            { path: "products/:productId/record", loader: loadProduct, element: <RecordMovementPage /> },
+            { path: "record", loader: loadProductSearch, element: <RecordChooseProductPage /> },
             { path: "products/:productId/edit", loader: loadProductForm, element: <ProductFormPage /> },
             { path: "users", loader: loadUsers, element: <UsersPage /> },
           ],

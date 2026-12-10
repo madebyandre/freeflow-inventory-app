@@ -1,0 +1,153 @@
+import { useState } from "react";
+import { Link, useLoaderData, useRevalidator, useRouteLoaderData } from "react-router";
+import type { Product } from "../../shared/product";
+import type { RecordedMovement, StockMovementType } from "../../shared/stock-movement";
+import { ApiError, api, type Me } from "@/api";
+import { FormError } from "@/components/form-error";
+import { FormField } from "@/components/form-field";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { useFormSubmit } from "@/hooks/use-form-submit";
+import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money";
+
+const typeLabels: Record<StockMovementType, string> = { in: "In", out: "Out" };
+
+/** Records an In (stock bought) or an Out (stock sold) for one Product. Every User can. */
+export function RecordMovementPage() {
+  const product = useLoaderData() as Product;
+  const me = useRouteLoaderData("signed-in") as Me;
+  const revalidator = useRevalidator();
+  const currency = me.business.currency;
+  const example = toMoneyInput(899, currency);
+
+  const [type, setType] = useState<StockMovementType>("out");
+  const [recorded, setRecorded] = useState<{ type: StockMovementType; quantity: number; result: RecordedMovement }>();
+  // Changing this remounts the inputs, so each saved Movement starts a blank form.
+  const [formKey, setFormKey] = useState(0);
+
+  const { onSubmit, submitting, fieldErrors, formError, errorRef } = useFormSubmit(async (form) => {
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const quantityText = text("quantity");
+    const quantity = /^\d+$/.test(quantityText) ? Number(quantityText) : undefined;
+    const priceField = type === "in" ? "unitCost" : "unitSalePrice";
+    const price = parseMoney(text(priceField), currency);
+
+    const fields: Record<string, string> = {};
+    if (quantity === undefined || quantity < 1) fields.quantity = "Enter a whole number of units, such as 5.";
+    if (price === undefined) fields[priceField] = `Enter an amount, such as ${example}.`;
+    if (Object.keys(fields).length > 0) {
+      throw new ApiError(400, "validation_error", "Please fix the fields below.", fields);
+    }
+
+    setRecorded(undefined);
+    const body = { type, quantity, [priceField]: price, note: text("note") };
+    const result = await api<RecordedMovement>(`/products/${product.id}/movements`, { method: "POST", body });
+    setRecorded({ type, quantity: quantity!, result });
+    setFormKey((key) => key + 1);
+    await revalidator.revalidate();
+  });
+
+  const priceLabel = type === "in" ? "Unit Cost" : "Unit Sale Price";
+  const priceField = type === "in" ? "unitCost" : "unitSalePrice";
+  const priceDefault = toMoneyInput(type === "in" ? product.costPrice : product.salePrice, currency);
+
+  return (
+    <section aria-labelledby="record-heading" className="grid max-w-xl gap-6">
+      <Link to="/record" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+        ← Choose another Product
+      </Link>
+      <div className="grid gap-1">
+        <h1 id="record-heading" className="text-2xl font-semibold break-words">
+          Record stock: {product.name}
+        </h1>
+        <p className="text-muted-foreground">
+          {product.sku} · <span className="tabular-nums">{product.onHandQuantity}</span> on hand ·{" "}
+          <Link to={`/products/${product.id}`} className="underline underline-offset-4">
+            View history
+          </Link>
+        </p>
+      </div>
+
+      <div role="status" className="grid gap-3 empty:hidden">
+        {recorded && (
+          <Alert>
+            <AlertDescription>
+              Recorded {typeLabels[recorded.type]} of {recorded.quantity}. Now {recorded.result.onHandQuantity} on
+              hand.
+            </AlertDescription>
+          </Alert>
+        )}
+        {recorded?.result.warning && (
+          <Alert>
+            <AlertDescription>
+              <strong>Heads up:</strong> {recorded.result.warning.message}
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
+
+      <form className="grid gap-4" onSubmit={onSubmit} noValidate>
+        <FormError message={formError} ref={errorRef} />
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-sm font-medium">Type</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(["out", "in"] as const).map((value) => (
+              <div key={value}>
+                <input
+                  type="radio"
+                  id={`type-${value}`}
+                  name="type"
+                  value={value}
+                  checked={type === value}
+                  onChange={() => setType(value)}
+                  className="peer sr-only"
+                />
+                <Label
+                  htmlFor={`type-${value}`}
+                  className="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-md border px-3 py-2 text-center peer-checked:border-foreground peer-checked:bg-muted peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50"
+                >
+                  <span className="font-semibold">{typeLabels[value]}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {value === "in" ? "Bought from a supplier" : "Sold to a customer"}
+                  </span>
+                </Label>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2" key={`${formKey}-${type}`}>
+          <FormField
+            name="quantity"
+            label="Quantity"
+            inputMode="numeric"
+            autoComplete="off"
+            required
+            hint={type === "out" ? `Up to ${product.onHandQuantity} on hand.` : "Whole units."}
+            error={fieldErrors.quantity}
+          />
+          <FormField
+            name={priceField}
+            label={priceLabel}
+            inputMode="decimal"
+            autoComplete="off"
+            required
+            defaultValue={priceDefault}
+            hint={
+              type === "in"
+                ? `Paid per unit, in ${currency}. Becomes the Cost Price.`
+                : `Charged per unit, in ${currency}. Sale Price is ${formatMoney(product.salePrice, currency)}.`
+            }
+            error={fieldErrors[priceField]}
+          />
+        </div>
+        <FormField name="note" label="Note (optional)" autoComplete="off" maxLength={500} key={formKey} />
+        <div>
+          <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+            {submitting ? "Saving…" : `Record ${typeLabels[type]}`}
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}

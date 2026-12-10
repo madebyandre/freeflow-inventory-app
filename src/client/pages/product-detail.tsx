@@ -1,12 +1,18 @@
 import { Link, useLoaderData, useRouteLoaderData } from "react-router";
 import type { Product } from "../../shared/product";
+import type { StockMovement } from "../../shared/stock-movement";
 import type { Me } from "@/api";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 
-/** One Product's current figures. Its Stock Movements will be listed here too. */
+export interface ProductDetailData {
+  product: Product;
+  movements: StockMovement[];
+}
+
+/** One Product's current figures and its Stock Movements, newest first. */
 export function ProductDetailPage() {
-  const product = useLoaderData() as Product;
+  const { product, movements } = useLoaderData() as ProductDetailData;
   const me = useRouteLoaderData("signed-in") as Me;
   const money = (minor: number) => formatMoney(minor, me.business.currency);
 
@@ -28,11 +34,16 @@ export function ProductDetailPage() {
         <h1 id="product-heading" className="text-2xl font-semibold break-words">
           {product.name}
         </h1>
-        {me.user.role === "admin" && (
-          <Button asChild variant="outline">
-            <Link to={`/products/${product.id}/edit`}>Edit</Link>
+        <div className="flex gap-2">
+          <Button asChild>
+            <Link to={`/products/${product.id}/record`}>Record stock</Link>
           </Button>
-        )}
+          {me.user.role === "admin" && (
+            <Button asChild variant="outline">
+              <Link to={`/products/${product.id}/edit`}>Edit</Link>
+            </Button>
+          )}
+        </div>
       </div>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
         {figures.map(({ label, value }) => (
@@ -42,6 +53,45 @@ export function ProductDetailPage() {
           </div>
         ))}
       </dl>
+      <MovementHistory movements={movements} money={money} />
+    </section>
+  );
+}
+
+function MovementHistory({ movements, money }: { movements: StockMovement[]; money: (minor: number) => string }) {
+  return (
+    <section aria-labelledby="movements-heading" className="grid gap-3">
+      <h2 id="movements-heading" className="text-lg font-semibold">
+        Stock Movements
+      </h2>
+      {movements.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-muted-foreground">No Stock Movements yet.</p>
+      ) : (
+        <ul aria-label="Stock Movements" className="divide-y rounded-lg border">
+          {movements.map((movement) => (
+            <li key={movement.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 p-4">
+              <span className="font-medium">
+                {movement.type === "in" ? "In" : "Out"}{" "}
+                <span className="tabular-nums">
+                  {movement.quantityChange > 0 ? "+" : "−"}
+                  {Math.abs(movement.quantityChange)}
+                </span>
+                <span className="font-normal text-muted-foreground tabular-nums">
+                  {" "}
+                  at {money((movement.type === "in" ? movement.unitCost : movement.unitSalePrice) ?? 0)}
+                </span>
+              </span>
+              <time dateTime={movement.createdAt} className="text-right text-sm text-muted-foreground">
+                {new Date(movement.createdAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}
+              </time>
+              <span className="min-w-0 text-sm text-muted-foreground break-words">
+                {movement.userName}
+                {movement.note && ` · ${movement.note}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

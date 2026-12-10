@@ -4,17 +4,17 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done (deploy pending)
 
-- [ ] Recording an In increases On-hand Quantity and sets the Cost Price to the Unit Cost
-- [ ] Recording an Out decreases On-hand Quantity and stores both the Unit Sale Price and the Cost Price at that moment
-- [ ] An Out that would take On-hand Quantity below zero is refused with an "insufficient stock" error that includes the available quantity
-- [ ] Concurrency test: two Outs fired at the same time for the last units of a Product, and exactly one succeeds
-- [ ] Quantities must be whole numbers greater than zero, and anything else is refused
-- [ ] The API response for an Out at or below the Cost Price carries a warning, and the interface shows it, but the Out is saved
-- [ ] Each Movement records the User who made it and the time from the injected clock
-- [ ] After any sequence of Movements, each Product's On-hand Quantity equals the sum of its Movements (a property test through the API)
-- [ ] Staff and Admins can both record Ins and Outs
-- [ ] No Business can record Movements against another Business's Products
-- [ ] The Product detail page lists the Product's Movements
-- [ ] The record-Movement form is accessible and quick to use on a phone
+- [x] Recording an In increases On-hand Quantity and sets the Cost Price to the Unit Cost
+- [x] Recording an Out decreases On-hand Quantity and stores both the Unit Sale Price and the Cost Price at that moment
+- [x] An Out that would take On-hand Quantity below zero is refused with an "insufficient stock" error that includes the available quantity
+- [x] Concurrency test: two Outs fired at the same time for the last units of a Product, and exactly one succeeds
+- [x] Quantities must be whole numbers greater than zero, and anything else is refused
+- [x] The API response for an Out at or below the Cost Price carries a warning, and the interface shows it, but the Out is saved
+- [x] Each Movement records the User who made it and the time from the injected clock
+- [x] After any sequence of Movements, each Product's On-hand Quantity equals the sum of its Movements (a property test through the API)
+- [x] Staff and Admins can both record Ins and Outs
+- [x] No Business can record Movements against another Business's Products
+- [x] The Product detail page lists the Product's Movements
+- [x] The record-Movement form is accessible and quick to use on a phone (built; not covered by an automated test, by agreement)

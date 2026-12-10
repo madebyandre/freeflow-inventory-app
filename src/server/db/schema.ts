@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { userRoles } from "../../shared/actor.js";
+import { stockMovementTypes } from "../../shared/stock-movement.js";
 
 // ---------------------------------------------------------------------------
 // Freeflow's own tables
@@ -43,6 +44,41 @@ export const product = pgTable(
   (table) => [
     uniqueIndex("product_business_sku_idx").on(table.businessId, sql`lower(${table.sku})`),
     index("product_business_category_idx").on(table.businessId, table.category),
+  ],
+);
+
+/**
+ * One permanent change to a Product's On-hand Quantity (ADR-0001). Rows are
+ * only ever inserted, never updated or deleted. `quantityChange` is signed
+ * (an In adds, an Out removes), so a Product's On-hand Quantity is the sum of
+ * its rows. An In records `unitCost`; an Out records `unitSalePrice` and the
+ * Product's Cost Price at that moment (`costPriceAtSale`), so Margin never
+ * changes afterwards.
+ */
+export const stockMovement = pgTable(
+  "stock_movement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => business.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => product.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    type: text("type", { enum: stockMovementTypes }).notNull(),
+    quantityChange: integer("quantity_change").notNull(),
+    unitCost: integer("unit_cost"),
+    unitSalePrice: integer("unit_sale_price"),
+    costPriceAtSale: integer("cost_price_at_sale"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("stock_movement_product_created_idx").on(table.productId, table.createdAt),
+    index("stock_movement_business_created_idx").on(table.businessId, table.createdAt),
   ],
 );
 

@@ -8,18 +8,7 @@ import { isUniqueViolation } from "../db/errors.js";
 import { product } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
-import { parseBody } from "../validation.js";
-
-/**
- * Money in the currency's smallest unit: a whole number, never negative. The
- * cap (1,000,000.00 in a two-decimal currency) keeps one price well inside a
- * Postgres integer; totals across Products must still be summed as bigint.
- */
-const moneyField = z
-  .number({ error: "Enter an amount." })
-  .int("Enter a whole number of the currency's smallest unit.")
-  .min(0, "Enter an amount of 0 or more.")
-  .max(100_000_000, "That amount is too large.");
+import { moneyField, parseBody } from "../validation.js";
 
 const productBody = z.object({
   sku: z
@@ -146,7 +135,7 @@ function escapeLike(text: string) {
  * Matches one Product of one Business. An id that isn't a UUID matches
  * nothing, rather than making Postgres reject the query.
  */
-function ofBusiness(businessId: string, productId: string) {
+export function ofBusiness(businessId: string, productId: string) {
   if (!z.uuid().safeParse(productId).success) throw productNotFound();
   return and(eq(product.id, productId), eq(product.businessId, businessId));
 }
@@ -161,7 +150,7 @@ function rethrowSkuTaken(error: unknown): never {
   throw error;
 }
 
-function productNotFound() {
+export function productNotFound() {
   return new AppError(404, "product_not_found", "There's no such Product in your Business.");
 }
 
