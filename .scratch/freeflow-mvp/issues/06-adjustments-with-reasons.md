@@ -4,13 +4,13 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done (deploy pending)
 
-- [ ] An Adjustment that adds units increases On-hand Quantity, and one that removes units decreases it
-- [ ] Adjustments need a reason from the fixed list, and anything else is refused
-- [ ] An Adjustment with the reason Other and no note is refused
-- [ ] A removing Adjustment that would take On-hand Quantity below zero is refused with the available quantity
-- [ ] Adjustments don't change the Cost Price
-- [ ] The API has no endpoint to edit or delete a Movement (a test proves this)
-- [ ] The record-Movement form offers Adjustment with direction, reason and note, and is accessible on phones
-- [ ] The Product detail page shows Adjustments with their reason
+- [x] An Adjustment that adds units increases On-hand Quantity, and one that removes units decreases it
+- [x] Adjustments need a reason from the fixed list, and anything else is refused
+- [x] An Adjustment with the reason Other and no note is refused
+- [x] A removing Adjustment that would take On-hand Quantity below zero is refused with the available quantity
+- [x] Adjustments don't change the Cost Price
+- [x] The API has no endpoint to edit or delete a Movement (a test proves this)
+- [x] The record-Movement form offers Adjustment with direction, reason and note, and is accessible on phones
+- [x] The Product detail page shows Adjustments with their reason

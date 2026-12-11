@@ -226,4 +226,110 @@ describe("Stock Movements", () => {
       expect(onHandQuantity).toBeGreaterThanOrEqual(0);
     }
   });
+
+  describe("Adjustments", () => {
+    const adjust = (agent: Agent, productId: string, body: object) =>
+      record(agent, productId, { type: "adjustment", ...body });
+
+    it("adds units with a reason, without touching the Cost Price", async () => {
+      const { admin, productId } = await business();
+
+      const response = await adjust(admin, productId, {
+        direction: "add",
+        quantity: 7,
+        reason: "opening_stock",
+      });
+
+      expect(response.status).toBe(201);
+      expect(response.body.onHandQuantity).toBe(7);
+      expect(response.body.movement).toMatchObject({
+        type: "adjustment",
+        quantityChange: 7,
+        adjustmentReason: "opening_stock",
+        unitCost: null,
+        unitSalePrice: null,
+        costPriceAtSale: null,
+      });
+      expect(await read(admin, productId)).toMatchObject({ onHandQuantity: 7, costPrice: 450 });
+    });
+
+    it("removes units, and lets Staff record one too", async () => {
+      const { admin, productId } = await business();
+      const { staff } = await addStaff(app, admin);
+      await adjust(admin, productId, { direction: "add", quantity: 10, reason: "stock_count" });
+
+      const response = await adjust(staff, productId, {
+        direction: "remove",
+        quantity: 3,
+        reason: "damaged",
+        note: "Dropped box",
+      });
+
+      expect(response.status).toBe(201);
+      expect(response.body.movement).toMatchObject({ quantityChange: -3, adjustmentReason: "damaged", note: "Dropped box" });
+      expect(response.body.onHandQuantity).toBe(7);
+      expect(response.body.warning).toBeUndefined();
+    });
+
+    it("accepts each reason on the fixed list and refuses anything else", async () => {
+      const { admin, productId } = await business();
+      const reasons = ["damaged", "stock_count", "opening_stock", "fixing_a_mistake"];
+      for (const reason of reasons) {
+        expect((await adjust(admin, productId, { direction: "add", quantity: 1, reason })).status).toBe(201);
+      }
+      expect((await adjust(admin, productId, { direction: "add", quantity: 1, reason: "other", note: "Gift" })).status).toBe(201);
+
+      for (const reason of [undefined, "", "theft", "Damaged"]) {
+        const response = await adjust(admin, productId, { direction: "add", quantity: 1, reason });
+        expect(response.status).toBe(400);
+        expect(response.body.error.fields.reason).toBeTruthy();
+      }
+      expect((await read(admin, productId)).onHandQuantity).toBe(5);
+    });
+
+    it("needs a note when the reason is Other", async () => {
+      const { admin, productId } = await business();
+
+      const missing = await adjust(admin, productId, { direction: "add", quantity: 1, reason: "other" });
+      const blank = await adjust(admin, productId, { direction: "add", quantity: 1, reason: "other", note: "   " });
+
+      for (const response of [missing, blank]) {
+        expect(response.status).toBe(400);
+        expect(response.body.error.fields.note).toBeTruthy();
+      }
+      expect((await read(admin, productId)).onHandQuantity).toBe(0);
+    });
+
+    it("needs a direction", async () => {
+      const { admin, productId } = await business();
+
+      const response = await adjust(admin, productId, { quantity: 1, reason: "damaged" });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.fields.direction).toBeTruthy();
+    });
+
+    it("refuses a removal that would go below zero, saying how many are available", async () => {
+      const { admin, productId } = await business();
+      await adjust(admin, productId, { direction: "add", quantity: 2, reason: "stock_count" });
+
+      const response = await adjust(admin, productId, { direction: "remove", quantity: 3, reason: "damaged" });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error).toMatchObject({ code: "insufficient_stock", available: 2 });
+      expect((await read(admin, productId)).onHandQuantity).toBe(2);
+    });
+
+    it("fixes a mistake by adding an Adjustment, leaving the earlier Movement as it was", async () => {
+      const { admin, productId } = await business();
+      await record(admin, productId, { type: "in", quantity: 100, unitCost: 500 }); // meant 10
+
+      await adjust(admin, productId, { direction: "remove", quantity: 90, reason: "fixing_a_mistake" });
+
+      const history = (await admin.get(`/api/products/${productId}/movements`)).body as { type: string; quantityChange: number }[];
+      expect(history).toHaveLength(2);
+      expect(history.find((m) => m.type === "in")?.quantityChange).toBe(100);
+      expect((await read(admin, productId)).onHandQuantity).toBe(10);
+    });
+  });
 });

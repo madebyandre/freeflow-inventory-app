@@ -1,6 +1,6 @@
 import { Link, useLoaderData, useRouteLoaderData } from "react-router";
 import type { Product } from "../../shared/product";
-import { type StockMovement, stockMovementLabels } from "../../shared/stock-movement";
+import { adjustmentReasonLabels, type StockMovement, stockMovementLabels } from "../../shared/stock-movement";
 import type { Me } from "@/api";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
@@ -58,6 +58,15 @@ export function ProductDetailPage() {
   );
 }
 
+/** What a Movement's price column says: the cost, the sale price or the Adjustment Reason. */
+function describePrice(movement: StockMovement, money: (minor: number) => string): string {
+  if (movement.type === "adjustment") {
+    return movement.adjustmentReason ? ` · ${adjustmentReasonLabels[movement.adjustmentReason]}` : "";
+  }
+  const price = movement.type === "in" ? movement.unitCost : movement.unitSalePrice;
+  return price === null ? "" : ` at ${money(price)}`;
+}
+
 function MovementHistory({ movements, money }: { movements: StockMovement[]; money: (minor: number) => string }) {
   return (
     <section aria-labelledby="movements-heading" className="grid gap-3">
@@ -76,10 +85,7 @@ function MovementHistory({ movements, money }: { movements: StockMovement[]; mon
                   {movement.quantityChange > 0 ? "+" : "−"}
                   {Math.abs(movement.quantityChange)}
                 </span>
-                <span className="font-normal text-muted-foreground tabular-nums">
-                  {" "}
-                  at {money((movement.type === "in" ? movement.unitCost : movement.unitSalePrice) ?? 0)}
-                </span>
+                <span className="font-normal text-muted-foreground tabular-nums">{describePrice(movement, money)}</span>
               </span>
               <time dateTime={movement.createdAt} className="text-right text-sm text-muted-foreground">
                 {new Date(movement.createdAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { userRoles } from "../../shared/actor.js";
-import { stockMovementTypes } from "../../shared/stock-movement.js";
+import { adjustmentReasons, stockMovementTypes } from "../../shared/stock-movement.js";
 
 // ---------------------------------------------------------------------------
 // Freeflow's own tables
@@ -74,6 +74,7 @@ export const stockMovement = pgTable(
     unitCost: integer("unit_cost"),
     unitSalePrice: integer("unit_sale_price"),
     costPriceAtSale: integer("cost_price_at_sale"),
+    adjustmentReason: text("adjustment_reason", { enum: adjustmentReasons }),
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },

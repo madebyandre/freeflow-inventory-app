@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
-import type { RecordedMovement, StockMovement } from "../../shared/stock-movement.js";
+import { adjustmentReasons, type RecordedMovement, type StockMovement } from "../../shared/stock-movement.js";
 import { actorOf, requireSignedIn } from "../accounts/session.js";
 import type { Auth } from "../auth.js";
 import { ofBusiness, productNotFound } from "../catalogue/product-lookup.js";
@@ -28,9 +28,30 @@ const movementBody = z.discriminatedUnion(
   [
     z.object({ type: z.literal("in"), quantity: quantityField, unitCost: moneyField, note: noteField }),
     z.object({ type: z.literal("out"), quantity: quantityField, unitSalePrice: moneyField, note: noteField }),
+    z
+      .object({
+        type: z.literal("adjustment"),
+        direction: z.enum(["add", "remove"], { error: "Choose add or remove." }),
+        quantity: quantityField,
+        reason: z.enum(adjustmentReasons, { error: "Choose a reason." }),
+        note: noteField,
+      })
+      .refine((input) => input.reason !== "other" || input.note !== null, {
+        path: ["note"],
+        error: "Add a note explaining the Adjustment.",
+      }),
   ],
-  { error: "Choose In or Out." },
+  { error: "Choose In, Out or Adjustment." },
 );
+
+type MovementInput = z.infer<typeof movementBody>;
+
+/** How many units the Movement adds (positive) or removes (negative). */
+function signedQuantity(input: MovementInput): number {
+  if (input.type === "in") return input.quantity;
+  if (input.type === "out") return -input.quantity;
+  return input.direction === "add" ? input.quantity : -input.quantity;
+}
 
 /** A Product's Stock Movements: everything under /api/products/:productId/movements. */
 export function movementsRouter({ db, clock }: AppDependencies, auth: Auth): Router {
@@ -53,7 +74,7 @@ export function movementsRouter({ db, clock }: AppDependencies, auth: Auth): Rou
       if (!locked) throw productNotFound();
       const now = clock.now();
 
-      const change = input.type === "in" ? input.quantity : -input.quantity;
+      const change = signedQuantity(input);
       const onHandQuantity = locked.onHandQuantity + change;
       if (onHandQuantity < 0) {
         const available = locked.onHandQuantity;
@@ -81,6 +102,7 @@ export function movementsRouter({ db, clock }: AppDependencies, auth: Auth): Rou
           unitCost: input.type === "in" ? input.unitCost : null,
           unitSalePrice: input.type === "out" ? input.unitSalePrice : null,
           costPriceAtSale: input.type === "out" ? locked.costPrice : null,
+          adjustmentReason: input.type === "adjustment" ? input.reason : null,
           note: input.note,
           createdAt: now,
         })
@@ -140,6 +162,7 @@ function toMovement(row: typeof stockMovement.$inferSelect, userName: string): S
     unitCost: row.unitCost,
     unitSalePrice: row.unitSalePrice,
     costPriceAtSale: row.costPriceAtSale,
+    adjustmentReason: row.adjustmentReason,
     note: row.note,
     userId: row.userId,
     userName,

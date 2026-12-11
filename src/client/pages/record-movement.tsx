@@ -1,15 +1,28 @@
 import { useState } from "react";
 import { Link, useLoaderData, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Product } from "../../shared/product";
-import { type RecordedMovement, type StockMovementType, stockMovementLabels as typeLabels } from "../../shared/stock-movement";
+import {
+  adjustmentReasonLabels,
+  adjustmentReasons,
+  type RecordedMovement,
+  type StockMovementType,
+  stockMovementLabels as typeLabels,
+} from "../../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
+import { NativeSelect } from "@/components/native-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money";
+
+const typeHints: Record<StockMovementType, string> = {
+  in: "Bought from a supplier",
+  out: "Sold to a customer",
+  adjustment: "Count, damage or fix",
+};
 
 /** Records an In (stock bought) or an Out (stock sold) for one Product. Every User can. */
 export function RecordMovementPage() {
@@ -24,30 +37,38 @@ export function RecordMovementPage() {
   // Changing this remounts the inputs, so each saved Movement starts a blank form.
   const [formKey, setFormKey] = useState(0);
 
+  const priceField = type === "in" ? "unitCost" : "unitSalePrice";
+  const priceLabel = type === "in" ? "Unit Cost" : "Unit Sale Price";
+
   const { onSubmit, submitting, fieldErrors, formError, errorRef } = useFormSubmit(async (form) => {
     const text = (name: string) => String(form.get(name) ?? "").trim();
     const quantityText = text("quantity");
     const quantity = /^\d+$/.test(quantityText) ? Number(quantityText) : undefined;
-    const priceField = type === "in" ? "unitCost" : "unitSalePrice";
-    const price = parseMoney(text(priceField), currency);
 
     const fields: Record<string, string> = {};
     if (quantity === undefined || quantity < 1) fields.quantity = "Enter a whole number of units, such as 5.";
-    if (price === undefined) fields[priceField] = `Enter an amount, such as ${example}.`;
+
+    let details: Record<string, unknown>;
+    if (type === "adjustment") {
+      if (text("reason") === "other" && !text("note")) fields.note = "Add a note explaining the Adjustment.";
+      details = { direction: text("direction"), reason: text("reason") };
+    } else {
+      const price = parseMoney(text(priceField), currency);
+      if (price === undefined) fields[priceField] = `Enter an amount, such as ${example}.`;
+      details = { [priceField]: price };
+    }
     if (Object.keys(fields).length > 0) {
       throw new ApiError(400, "validation_error", "Please fix the fields below.", fields);
     }
 
     setRecorded(undefined);
-    const body = { type, quantity, [priceField]: price, note: text("note") };
+    const body = { type, quantity, ...details, note: text("note") };
     const result = await api<RecordedMovement>(`/products/${product.id}/movements`, { method: "POST", body });
     setRecorded({ type, quantity: quantity!, result });
     setFormKey((key) => key + 1);
     await revalidator.revalidate();
   });
 
-  const priceLabel = type === "in" ? "Unit Cost" : "Unit Sale Price";
-  const priceField = type === "in" ? "unitCost" : "unitSalePrice";
   const priceDefault = toMoneyInput(type === "in" ? product.costPrice : product.salePrice, currency);
 
   return (
@@ -89,8 +110,8 @@ export function RecordMovementPage() {
         <FormError message={formError} ref={errorRef} />
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-sm font-medium">Type</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {(["in", "out"] as const).map((value) => (
+          <div className="grid grid-cols-3 gap-2">
+            {(["in", "out", "adjustment"] as const).map((value) => (
               <div key={value}>
                 <input
                   type="radio"
@@ -107,39 +128,78 @@ export function RecordMovementPage() {
                 >
                   <span className="font-semibold">{typeLabels[value]}</span>
                   <span className="text-xs font-normal text-muted-foreground">
-                    {value === "in" ? "Bought from a supplier" : "Sold to a customer"}
+                    {typeHints[value]}
                   </span>
                 </Label>
               </div>
             ))}
           </div>
         </fieldset>
-        <div className="grid gap-4 sm:grid-cols-2" key={`${formKey}-${type}`}>
-          <FormField
-            name="quantity"
-            label="Quantity"
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            hint={type === "out" ? `Up to ${product.onHandQuantity} on hand.` : "Whole units."}
-            error={fieldErrors.quantity}
-          />
-          <FormField
-            name={priceField}
-            label={priceLabel}
-            inputMode="decimal"
-            autoComplete="off"
-            required
-            defaultValue={priceDefault}
-            hint={
-              type === "in"
-                ? `Paid per unit, in ${currency}. Becomes the Cost Price.`
-                : `Charged per unit, in ${currency}. Sale Price is ${formatMoney(product.salePrice, currency)}.`
-            }
-            error={fieldErrors[priceField]}
-          />
+        <div className="grid gap-4" key={`${formKey}-${type}`}>
+          {type === "adjustment" && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid content-start gap-2">
+                <Label htmlFor="direction">Direction</Label>
+                <NativeSelect id="direction" name="direction" defaultValue="add">
+                  <option value="add">Add units</option>
+                  <option value="remove">Remove units</option>
+                </NativeSelect>
+              </div>
+              <div className="grid content-start gap-2">
+                <Label htmlFor="reason">Reason</Label>
+                <NativeSelect
+                  id="reason"
+                  name="reason"
+                  defaultValue="stock_count"
+                  aria-invalid={fieldErrors.reason ? true : undefined}
+                >
+                  {adjustmentReasons.map((reason) => (
+                    <option key={reason} value={reason}>
+                      {adjustmentReasonLabels[reason]}
+                    </option>
+                  ))}
+                </NativeSelect>
+                {fieldErrors.reason && <p className="text-sm text-destructive">{fieldErrors.reason}</p>}
+              </div>
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              name="quantity"
+              label="Quantity"
+              inputMode="numeric"
+              autoComplete="off"
+              required
+              hint={type === "out" ? `Up to ${product.onHandQuantity} on hand.` : "Whole units."}
+              error={fieldErrors.quantity}
+            />
+            {type !== "adjustment" && (
+              <FormField
+                name={priceField}
+                label={priceLabel}
+                inputMode="decimal"
+                autoComplete="off"
+                required
+                defaultValue={priceDefault}
+                hint={
+                  type === "in"
+                    ? `Paid per unit, in ${currency}. Becomes the Cost Price.`
+                    : `Charged per unit, in ${currency}. Sale Price is ${formatMoney(product.salePrice, currency)}.`
+                }
+                error={fieldErrors[priceField]}
+              />
+            )}
+          </div>
         </div>
-        <FormField name="note" label="Note (optional)" autoComplete="off" maxLength={500} key={formKey} />
+        <FormField
+          name="note"
+          label={type === "adjustment" ? "Note" : "Note (optional)"}
+          autoComplete="off"
+          maxLength={500}
+          hint={type === "adjustment" ? "Required when the reason is Other." : undefined}
+          error={fieldErrors.note}
+          key={`${formKey}-${type}-note`}
+        />
         <div>
           <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
             {submitting ? "Saving…" : `Record ${typeLabels[type]}`}

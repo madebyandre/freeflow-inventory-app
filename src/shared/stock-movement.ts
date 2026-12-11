@@ -1,17 +1,29 @@
 // Stock Movement types shared by the API and the React app.
 
-export const stockMovementTypes = ["in", "out"] as const;
+export const stockMovementTypes = ["in", "out", "adjustment"] as const;
 export type StockMovementType = (typeof stockMovementTypes)[number];
 
 /** How each type is named on screen. */
-export const stockMovementLabels: Record<StockMovementType, string> = { in: "In", out: "Out" };
+export const stockMovementLabels: Record<StockMovementType, string> = { in: "In", out: "Out", adjustment: "Adjustment" };
+
+/** The fixed list of Adjustment Reasons. "other" needs a note. */
+export const adjustmentReasons = ["damaged", "stock_count", "opening_stock", "fixing_a_mistake", "other"] as const;
+export type AdjustmentReason = (typeof adjustmentReasons)[number];
+
+export const adjustmentReasonLabels: Record<AdjustmentReason, string> = {
+  damaged: "Damaged",
+  stock_count: "Stock count",
+  opening_stock: "Opening stock",
+  fixing_a_mistake: "Fixing a mistake",
+  other: "Other",
+};
 
 /** A Stock Movement as the API returns it. Prices are in the currency's smallest unit. */
 export interface StockMovement {
   id: string;
   productId: string;
   type: StockMovementType;
-  /** Signed: positive for an In, negative for an Out. */
+  /** Signed: positive when units are added, negative when removed. */
   quantityChange: number;
   /** On an In: what was paid per unit. */
   unitCost: number | null;
@@ -19,6 +31,8 @@ export interface StockMovement {
   unitSalePrice: number | null;
   /** On an Out: the Product's Cost Price when it was recorded. */
   costPriceAtSale: number | null;
+  /** On an Adjustment: why it was made. */
+  adjustmentReason: AdjustmentReason | null;
   note: string | null;
   userId: string;
   userName: string;
