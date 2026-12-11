@@ -3,6 +3,9 @@
 export const stockMovementTypes = ["in", "out"] as const;
 export type StockMovementType = (typeof stockMovementTypes)[number];
 
+/** How each type is named on screen. */
+export const stockMovementLabels: Record<StockMovementType, string> = { in: "In", out: "Out" };
+
 /** A Stock Movement as the API returns it. Prices are in the currency's smallest unit. */
 export interface StockMovement {
   id: string;

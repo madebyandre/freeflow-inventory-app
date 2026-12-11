@@ -1,6 +1,6 @@
 import { Link, useLoaderData, useRouteLoaderData } from "react-router";
 import type { Product } from "../../shared/product";
-import type { StockMovement } from "../../shared/stock-movement";
+import { type StockMovement, stockMovementLabels } from "../../shared/stock-movement";
 import type { Me } from "@/api";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
@@ -71,7 +71,7 @@ function MovementHistory({ movements, money }: { movements: StockMovement[]; mon
           {movements.map((movement) => (
             <li key={movement.id} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 p-4">
               <span className="font-medium">
-                {movement.type === "in" ? "In" : "Out"}{" "}
+                {stockMovementLabels[movement.type]}{" "}
                 <span className="tabular-nums">
                   {movement.quantityChange > 0 ? "+" : "−"}
                   {Math.abs(movement.quantityChange)}

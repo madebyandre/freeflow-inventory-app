@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { RecordedMovement, StockMovement } from "../../shared/stock-movement.js";
 import { actorOf, requireSignedIn } from "../accounts/session.js";
 import type { Auth } from "../auth.js";
-import { ofBusiness, productNotFound } from "../catalogue/products-routes.js";
+import { ofBusiness, productNotFound } from "../catalogue/product-lookup.js";
 import { product, stockMovement, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
@@ -104,7 +104,7 @@ export function movementsRouter({ db, clock }: AppDependencies, auth: Auth): Rou
       ...(recorded.belowCost && {
         warning: {
           code: "sold_at_or_below_cost" as const,
-          message: "This Out was saved at or below the Cost Price, so it earns no Margin.",
+          message: "This Out was saved at or below the Cost Price, so it earns zero or negative Margin.",
         },
       }),
     };

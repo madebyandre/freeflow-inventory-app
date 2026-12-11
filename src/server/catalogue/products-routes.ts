@@ -8,6 +8,7 @@ import { isUniqueViolation } from "../db/errors.js";
 import { product } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
+import { ofBusiness, productNotFound } from "./product-lookup.js";
 import { moneyField, parseBody } from "../validation.js";
 
 const productBody = z.object({
@@ -131,15 +132,6 @@ function escapeLike(text: string) {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-/**
- * Matches one Product of one Business. An id that isn't a UUID matches
- * nothing, rather than making Postgres reject the query.
- */
-export function ofBusiness(businessId: string, productId: string) {
-  if (!z.uuid().safeParse(productId).success) throw productNotFound();
-  return and(eq(product.id, productId), eq(product.businessId, businessId));
-}
-
 /** Turns the unique-SKU index violation into a clear field error. */
 function rethrowSkuTaken(error: unknown): never {
   if (isUniqueViolation(error)) {
@@ -148,10 +140,6 @@ function rethrowSkuTaken(error: unknown): never {
     });
   }
   throw error;
-}
-
-export function productNotFound() {
-  return new AppError(404, "product_not_found", "There's no such Product in your Business.");
 }
 
 function toProduct(row: typeof product.$inferSelect): Product {

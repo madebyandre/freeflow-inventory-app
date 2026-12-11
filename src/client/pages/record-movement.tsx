@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLoaderData, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Product } from "../../shared/product";
-import type { RecordedMovement, StockMovementType } from "../../shared/stock-movement";
+import { type RecordedMovement, type StockMovementType, stockMovementLabels as typeLabels } from "../../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
@@ -10,8 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { formatMoney, parseMoney, toMoneyInput } from "@/lib/money";
-
-const typeLabels: Record<StockMovementType, string> = { in: "In", out: "Out" };
 
 /** Records an In (stock bought) or an Out (stock sold) for one Product. Every User can. */
 export function RecordMovementPage() {

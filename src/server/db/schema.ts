@@ -53,7 +53,8 @@ export const product = pgTable(
  * (an In adds, an Out removes), so a Product's On-hand Quantity is the sum of
  * its rows. An In records `unitCost`; an Out records `unitSalePrice` and the
  * Product's Cost Price at that moment (`costPriceAtSale`), so Margin never
- * changes afterwards.
+ * changes afterwards. The cascades only fire when a whole Business is deleted
+ * (Products are archived, never deleted), so a Movement is never removed on its own.
  */
 export const stockMovement = pgTable(
   "stock_movement",
