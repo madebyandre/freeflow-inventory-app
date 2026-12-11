@@ -14,7 +14,7 @@ export function FormField({ name, label, error, hint, ...inputProps }: FormField
   const hintId = hint ? `${name}-hint` : undefined;
   const errorId = error ? `${name}-error` : undefined;
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       <Label htmlFor={name}>{label}</Label>
       <Input
         id={name}
