@@ -58,8 +58,8 @@ export function ProductDetailPage() {
   );
 }
 
-/** What a Movement's price column says: the cost, the sale price or the Adjustment Reason. */
-function describePrice(movement: StockMovement, money: (minor: number) => string): string {
+/** What follows a Movement's quantity: the Unit Cost, the Unit Sale Price or the Adjustment Reason. */
+function describeMovementDetail(movement: StockMovement, money: (minor: number) => string): string {
   if (movement.type === "adjustment") {
     return movement.adjustmentReason ? ` · ${adjustmentReasonLabels[movement.adjustmentReason]}` : "";
   }
@@ -85,7 +85,7 @@ function MovementHistory({ movements, money }: { movements: StockMovement[]; mon
                   {movement.quantityChange > 0 ? "+" : "−"}
                   {Math.abs(movement.quantityChange)}
                 </span>
-                <span className="font-normal text-muted-foreground tabular-nums">{describePrice(movement, money)}</span>
+                <span className="font-normal text-muted-foreground tabular-nums">{describeMovementDetail(movement, money)}</span>
               </span>
               <time dateTime={movement.createdAt} className="text-right text-sm text-muted-foreground">
                 {new Date(movement.createdAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}

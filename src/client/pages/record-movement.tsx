@@ -2,16 +2,21 @@ import { useState } from "react";
 import { Link, useLoaderData, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Product } from "../../shared/product";
 import {
+  adjustmentDirectionLabels,
+  adjustmentDirections,
   adjustmentReasonLabels,
   adjustmentReasons,
+  noteRequiredMessage,
+  noteRequiredReason,
   type RecordedMovement,
   type StockMovementType,
   stockMovementLabels as typeLabels,
+  stockMovementTypes,
 } from "../../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
-import { NativeSelect } from "@/components/native-select";
+import { SelectField } from "@/components/select-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -24,7 +29,7 @@ const typeHints: Record<StockMovementType, string> = {
   adjustment: "Count, damage or fix",
 };
 
-/** Records an In (stock bought) or an Out (stock sold) for one Product. Every User can. */
+/** Records an In (stock bought), an Out (stock sold) or an Adjustment for one Product. Every User can. */
 export function RecordMovementPage() {
   const product = useLoaderData() as Product;
   const me = useRouteLoaderData("signed-in") as Me;
@@ -48,14 +53,14 @@ export function RecordMovementPage() {
     const fields: Record<string, string> = {};
     if (quantity === undefined || quantity < 1) fields.quantity = "Enter a whole number of units, such as 5.";
 
-    let details: Record<string, unknown>;
+    let details: { direction: string; reason: string } | { unitCost: number | undefined } | { unitSalePrice: number | undefined };
     if (type === "adjustment") {
-      if (text("reason") === "other" && !text("note")) fields.note = "Add a note explaining the Adjustment.";
+      if (text("reason") === noteRequiredReason && !text("note")) fields.note = noteRequiredMessage;
       details = { direction: text("direction"), reason: text("reason") };
     } else {
       const price = parseMoney(text(priceField), currency);
       if (price === undefined) fields[priceField] = `Enter an amount, such as ${example}.`;
-      details = { [priceField]: price };
+      details = type === "in" ? { unitCost: price } : { unitSalePrice: price };
     }
     if (Object.keys(fields).length > 0) {
       throw new ApiError(400, "validation_error", "Please fix the fields below.", fields);
@@ -92,8 +97,8 @@ export function RecordMovementPage() {
         {recorded && (
           <Alert>
             <AlertDescription>
-              Recorded {typeLabels[recorded.type]} of {recorded.quantity}. Now {recorded.result.onHandQuantity} on
-              hand.
+              Recorded {typeLabels[recorded.type]}: {recorded.result.movement.quantityChange > 0 ? "added" : "removed"}{" "}
+              {recorded.quantity}. Now {recorded.result.onHandQuantity} on hand.
             </AlertDescription>
           </Alert>
         )}
@@ -111,7 +116,7 @@ export function RecordMovementPage() {
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-sm font-medium">Type</legend>
           <div className="grid grid-cols-3 gap-2">
-            {(["in", "out", "adjustment"] as const).map((value) => (
+            {stockMovementTypes.map((value) => (
               <div key={value}>
                 <input
                   type="radio"
@@ -138,29 +143,25 @@ export function RecordMovementPage() {
         <div className="grid gap-4" key={`${formKey}-${type}`}>
           {type === "adjustment" && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid content-start gap-2">
-                <Label htmlFor="direction">Direction</Label>
-                <NativeSelect id="direction" name="direction" defaultValue="add">
-                  <option value="add">Add units</option>
-                  <option value="remove">Remove units</option>
-                </NativeSelect>
-              </div>
-              <div className="grid content-start gap-2">
-                <Label htmlFor="reason">Reason</Label>
-                <NativeSelect
-                  id="reason"
-                  name="reason"
-                  defaultValue="stock_count"
-                  aria-invalid={fieldErrors.reason ? true : undefined}
-                >
-                  {adjustmentReasons.map((reason) => (
-                    <option key={reason} value={reason}>
-                      {adjustmentReasonLabels[reason]}
-                    </option>
-                  ))}
-                </NativeSelect>
-                {fieldErrors.reason && <p className="text-sm text-destructive">{fieldErrors.reason}</p>}
-              </div>
+              <SelectField name="direction" label="Direction" defaultValue="add" error={fieldErrors.direction}>
+                {adjustmentDirections.map((direction) => (
+                  <option key={direction} value={direction}>
+                    {adjustmentDirectionLabels[direction]}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                name="reason"
+                label="Adjustment Reason"
+                defaultValue="stock_count"
+                error={fieldErrors.reason}
+              >
+                {adjustmentReasons.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {adjustmentReasonLabels[reason]}
+                  </option>
+                ))}
+              </SelectField>
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -196,7 +197,7 @@ export function RecordMovementPage() {
           label={type === "adjustment" ? "Note" : "Note (optional)"}
           autoComplete="off"
           maxLength={500}
-          hint={type === "adjustment" ? "Required when the reason is Other." : undefined}
+          hint={type === "adjustment" ? "Required when the Adjustment Reason is Other." : undefined}
           error={fieldErrors.note}
           key={`${formKey}-${type}-note`}
         />

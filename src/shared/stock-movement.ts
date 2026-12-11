@@ -10,6 +10,18 @@ export const stockMovementLabels: Record<StockMovementType, string> = { in: "In"
 export const adjustmentReasons = ["damaged", "stock_count", "opening_stock", "fixing_a_mistake", "other"] as const;
 export type AdjustmentReason = (typeof adjustmentReasons)[number];
 
+export const adjustmentDirections = ["add", "remove"] as const;
+export type AdjustmentDirection = (typeof adjustmentDirections)[number];
+
+export const adjustmentDirectionLabels: Record<AdjustmentDirection, string> = {
+  add: "Add units",
+  remove: "Remove units",
+};
+
+/** The one Adjustment Reason that must be explained in a note. */
+export const noteRequiredReason: AdjustmentReason = "other";
+export const noteRequiredMessage = "Add a note explaining the Adjustment.";
+
 export const adjustmentReasonLabels: Record<AdjustmentReason, string> = {
   damaged: "Damaged",
   stock_count: "Stock count",

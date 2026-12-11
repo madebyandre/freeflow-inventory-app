@@ -1,7 +1,12 @@
 import { desc, eq } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
-import { adjustmentReasons, type RecordedMovement, type StockMovement } from "../../shared/stock-movement.js";
+import {
+  adjustmentDirections,
+  adjustmentReasons,
+  noteRequiredMessage,
+  noteRequiredReason,
+  type RecordedMovement, type StockMovement } from "../../shared/stock-movement.js";
 import { actorOf, requireSignedIn } from "../accounts/session.js";
 import type { Auth } from "../auth.js";
 import { ofBusiness, productNotFound } from "../catalogue/product-lookup.js";
@@ -31,20 +36,35 @@ const movementBody = z.discriminatedUnion(
     z
       .object({
         type: z.literal("adjustment"),
-        direction: z.enum(["add", "remove"], { error: "Choose add or remove." }),
+        direction: z.enum(adjustmentDirections, { error: "Choose add or remove." }),
         quantity: quantityField,
         reason: z.enum(adjustmentReasons, { error: "Choose a reason." }),
         note: noteField,
       })
-      .refine((input) => input.reason !== "other" || input.note !== null, {
+      .refine((input) => input.reason !== noteRequiredReason || input.note !== null, {
         path: ["note"],
-        error: "Add a note explaining the Adjustment.",
+        error: noteRequiredMessage,
       }),
   ],
   { error: "Choose In, Out or Adjustment." },
 );
 
 type MovementInput = z.infer<typeof movementBody>;
+
+/** The columns only one type of Movement fills in; the others stay null. */
+function typeColumns(input: MovementInput, costPrice: number) {
+  const columns: Pick<
+    typeof stockMovement.$inferInsert,
+    "unitCost" | "unitSalePrice" | "costPriceAtSale" | "adjustmentReason"
+  > = { unitCost: null, unitSalePrice: null, costPriceAtSale: null, adjustmentReason: null };
+  if (input.type === "in") columns.unitCost = input.unitCost;
+  if (input.type === "out") {
+    columns.unitSalePrice = input.unitSalePrice;
+    columns.costPriceAtSale = costPrice;
+  }
+  if (input.type === "adjustment") columns.adjustmentReason = input.reason;
+  return columns;
+}
 
 /** How many units the Movement adds (positive) or removes (negative). */
 function signedQuantity(input: MovementInput): number {
@@ -99,10 +119,7 @@ export function movementsRouter({ db, clock }: AppDependencies, auth: Auth): Rou
           userId: actor.id,
           type: input.type,
           quantityChange: change,
-          unitCost: input.type === "in" ? input.unitCost : null,
-          unitSalePrice: input.type === "out" ? input.unitSalePrice : null,
-          costPriceAtSale: input.type === "out" ? locked.costPrice : null,
-          adjustmentReason: input.type === "adjustment" ? input.reason : null,
+          ...typeColumns(input, locked.costPrice),
           note: input.note,
           createdAt: now,
         })
