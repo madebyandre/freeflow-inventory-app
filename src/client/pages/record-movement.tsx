@@ -19,7 +19,7 @@ export function RecordMovementPage() {
   const currency = me.business.currency;
   const example = toMoneyInput(899, currency);
 
-  const [type, setType] = useState<StockMovementType>("out");
+  const [type, setType] = useState<StockMovementType>(product.onHandQuantity === 0 ? "in" : "out");
   const [recorded, setRecorded] = useState<{ type: StockMovementType; quantity: number; result: RecordedMovement }>();
   // Changing this remounts the inputs, so each saved Movement starts a blank form.
   const [formKey, setFormKey] = useState(0);
@@ -90,7 +90,7 @@ export function RecordMovementPage() {
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-sm font-medium">Type</legend>
           <div className="grid grid-cols-2 gap-2">
-            {(["out", "in"] as const).map((value) => (
+            {(["in", "out"] as const).map((value) => (
               <div key={value}>
                 <input
                   type="radio"
