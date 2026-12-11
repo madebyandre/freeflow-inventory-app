@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** done (deploy pending)
+**Status:** done
 
 - [x] Recording an In increases On-hand Quantity and sets the Cost Price to the Unit Cost
 - [x] Recording an Out decreases On-hand Quantity and stores both the Unit Sale Price and the Cost Price at that moment
