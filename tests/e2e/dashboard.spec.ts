@@ -27,6 +27,7 @@ test("the dashboard shows Stock Value and Low Stock, and follows new Stock Movem
   const lowStock = page.getByRole("list", { name: "Low Stock" });
   await expect(lowStock.getByRole("listitem")).toHaveCount(2);
   await expect(lowStock.getByRole("listitem").first()).toContainText("Espresso beans 250g");
+  await expect(lowStock.getByRole("listitem").first()).toContainText("Out of Stock");
   await expect(lowStock.getByRole("listitem").first()).toContainText("12 short");
 
   // Receiving 20 bags at €5.00 lifts Espresso off the Low Stock list.

@@ -94,7 +94,11 @@ _Avoid_: Stock level, inventory count, quantity in stock
 
 **Low Stock**:
 A Product whose On-hand Quantity is at or below its Reorder Point.
-_Avoid_: Out of stock, shortage
+_Avoid_: Shortage. Out of Stock is narrower, not a synonym.
+
+**Out of Stock**:
+A Product with On-hand Quantity 0. Because a Reorder Point is never negative, every Out of Stock Product is also Low Stock.
+_Avoid_: Sold out, empty
 
 **Shortfall**:
 How far a Low Stock Product is below its Reorder Point: Reorder Point minus On-hand Quantity. It is zero for a Product exactly at its Reorder Point.

@@ -72,7 +72,7 @@ function LowStock({ items }: { items: LowStockItem[] }) {
                     {item.sku} · {item.onHandQuantity} on hand · Reorder Point {item.reorderPoint}
                   </span>
                 </span>
-                <span className="text-right font-medium tabular-nums">{describeShortfall(item.shortfall)}</span>
+                <LowStockStatus item={item} />
               </Link>
             </li>
           ))}
@@ -82,9 +82,16 @@ function LowStock({ items }: { items: LowStockItem[] }) {
   );
 }
 
-function describeShortfall(shortfall: number): string {
-  if (shortfall === 0) return "At Reorder Point";
-  return `${shortfall} short`;
+/** Out of Stock stands out first; otherwise how far below the Reorder Point the Product is. */
+function LowStockStatus({ item }: { item: LowStockItem }) {
+  const shortfall = item.shortfall === 0 ? "At Reorder Point" : `${item.shortfall} short`;
+  if (item.onHandQuantity > 0) return <span className="text-right font-medium tabular-nums">{shortfall}</span>;
+  return (
+    <span className="text-right">
+      <span className="block font-medium text-destructive">Out of Stock</span>
+      {item.shortfall > 0 && <span className="block text-sm text-muted-foreground tabular-nums">{shortfall}</span>}
+    </span>
+  );
 }
 
 function NoProducts({ isAdmin }: { isAdmin: boolean }) {
