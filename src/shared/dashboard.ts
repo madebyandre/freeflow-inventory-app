@@ -16,6 +16,6 @@ export interface Dashboard {
   /** Σ On-hand Quantity × current Cost Price (ADR-0002). */
   stockValue: number;
   productCount: number;
-  /** Largest shortfall first, then by name. */
+  /** Out of Stock first, then the rest; each group by largest shortfall, then by name. */
   lowStock: LowStockItem[];
 }

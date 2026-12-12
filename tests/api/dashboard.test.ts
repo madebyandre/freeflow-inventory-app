@@ -83,6 +83,26 @@ describe("Dashboard", () => {
     ]);
   });
 
+  it("puts Out of Stock Products first, each group by shortfall", async () => {
+    const { admin } = await signUpBusiness(app);
+    const low = await addProduct(admin, "LOW", { costPrice: 100, reorderPoint: 24 });
+    await addProduct(admin, "EMPTY-SMALL", { costPrice: 100, reorderPoint: 0 });
+    await addProduct(admin, "EMPTY-BIG", { costPrice: 100, reorderPoint: 4 });
+    const slightlyLow = await addProduct(admin, "SLIGHTLY-LOW", { costPrice: 100, reorderPoint: 10 });
+    await recordIn(admin, low, 9, 100);
+    await recordIn(admin, slightlyLow, 8, 100);
+
+    const { lowStock } = await dashboard(admin);
+
+    // 15 short with 9 on hand still sells; an empty shelf doesn't.
+    expect(lowStock.map((item) => [item.sku, item.shortfall])).toEqual([
+      ["EMPTY-BIG", 4],
+      ["EMPTY-SMALL", 0],
+      ["LOW", 15],
+      ["SLIGHTLY-LOW", 2],
+    ]);
+  });
+
   it("orders Products with the same shortfall by name", async () => {
     const { admin } = await signUpBusiness(app);
     await addProduct(admin, "ZEBRA", { costPrice: 100, reorderPoint: 4 });

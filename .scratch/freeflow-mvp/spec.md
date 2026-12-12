@@ -17,7 +17,7 @@ A second audience matters too. Freeflow is a portfolio piece, so a visitor (a re
 Freeflow is a responsive web app where a Business records every change to its stock as a permanent **Stock Movement** (**In**, **Out** or **Adjustment**) and gets a dashboard built on cash:
 
 - **Stock Value**: the cash tied up in stock right now.
-- **Low Stock**: Products at or below their **Reorder Point**, furthest below first.
+- **Low Stock**: Products at or below their **Reorder Point**, Out of Stock first, then furthest below.
 - **Dead Stock**: Products with stock on hand and no Out within the Business's **Dead Stock Window**, most cash tied up first.
 - **Margin**: the money each Product actually earned over a chosen period, and top sellers ranked by Margin rather than by units.
 
@@ -89,7 +89,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
 ### Dashboard
 
 48. As a business owner, I want Stock Value at the top of the dashboard, so that I see straight away how much cash my shelves are holding.
-49. As a User, I want a Low Stock list with each Product's On-hand Quantity, Reorder Point and shortfall, furthest below first, so that I know what to reorder first.
+49. As a User, I want a Low Stock list with each Product's On-hand Quantity, Reorder Point and shortfall, Out of Stock Products first and then furthest below, so that I know what to reorder first.
 50. As a business owner, I want a Dead Stock list showing each Product's On-hand Quantity, cash tied up and days since its last Out, with the most cash first, so that I know which stock to clear first.
 51. As a business owner, I want a Product that has never had an Out to count its Dead Stock days from its first Stock Movement, so that stock that arrived yesterday isn't flagged.
 52. As a business owner, I want Products with no stock on hand left out of Dead Stock, so that the list shows only cash actually stuck on the shelf.
@@ -165,7 +165,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
   Movements are append-only. No update or delete operation exists. On-hand Quantity is kept on the Product row as a value derived from the Movements, and it must always equal the sum of the Product's Movements. That makes it a property to test, never a field anything else may write (ADR-0001).
 - **Insights**: read-only queries over the Stock Ledger, for one Business at a time:
   - Stock Value = Σ On-hand Quantity × Cost Price over Products that aren't archived (ADR-0002).
-  - Low Stock = On-hand Quantity ≤ Reorder Point, ordered by shortfall.
+  - Low Stock = On-hand Quantity ≤ Reorder Point, Out of Stock first, then ordered by shortfall.
   - Dead Stock = On-hand Quantity > 0 and the last Out (or, if there isn't one, the first Movement) is older than the Dead Stock Window, ordered by cash tied up, with days since last Out.
   - Margin per Product over a period = Σ (Unit Sale Price − stored Cost Price) × quantity over the period's Outs.
   - Top sellers = Products ranked by Margin over the period.

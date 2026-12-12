@@ -35,7 +35,13 @@ export function dashboardRouter({ db }: AppDependencies, auth: Auth): Router {
         })
         .from(product)
         .where(and(inBusiness, lte(product.onHandQuantity, product.reorderPoint)))
-        .orderBy(desc(shortfall), asc(sql`lower(${product.name})`), asc(product.sku)),
+        // Out of Stock first: an empty shelf loses sales now, a low one not yet.
+        .orderBy(
+          desc(eq(product.onHandQuantity, 0)),
+          desc(shortfall),
+          asc(sql`lower(${product.name})`),
+          asc(product.sku),
+        ),
     ]);
 
     const dashboard: Dashboard = {

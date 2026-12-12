@@ -51,7 +51,7 @@ function LowStock({ items }: { items: LowStockItem[] }) {
           Low Stock
         </h2>
         <p className="text-sm text-muted-foreground">
-          Products at or below their Reorder Point, furthest below first.
+          Products at or below their Reorder Point: Out of Stock first, then furthest below.
         </p>
       </div>
       {items.length === 0 ? (
