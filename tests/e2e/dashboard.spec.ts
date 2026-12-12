@@ -10,6 +10,7 @@ test("the dashboard shows Stock Value and Low Stock, and follows new Stock Movem
   await expect(page.getByText("Nothing to show yet")).toBeVisible();
 
   // Set up the catalogue through the API, with the browser's session.
+  const productIds: string[] = [];
   for (const product of [
     { sku: "ESP-250", name: "Espresso beans 250g", costPrice: 450, reorderPoint: 12 },
     { sku: "FLT-100", name: "Paper filters", costPrice: 300, reorderPoint: 5 },
@@ -18,6 +19,7 @@ test("the dashboard shows Stock Value and Low Stock, and follows new Stock Movem
       data: { ...product, category: "Coffee", salePrice: 899 },
     });
     expect(response.status()).toBe(201);
+    productIds.push((await response.json()).id);
   }
 
   await page.reload();
@@ -40,4 +42,14 @@ test("the dashboard shows Stock Value and Low Stock, and follows new Stock Movem
   await expect(lowStock.getByRole("listitem")).toHaveCount(1);
   await expect(lowStock).toContainText("Paper filters");
   await expect(lowStock).not.toContainText("Espresso beans 250g");
+
+  // Once the filters are restocked too, nothing needs reordering.
+  const restock = await page.request.post(`/api/products/${productIds[1]}/movements`, {
+    data: { type: "in", quantity: 10, unitCost: 300 },
+  });
+  expect(restock.status()).toBe(201);
+  await page.reload();
+  await expect(page.getByText("€130.00")).toBeVisible();
+  await expect(page.getByText("You're stocked up.", { exact: false })).toBeVisible();
+  await expect(lowStock).toHaveCount(0);
 });

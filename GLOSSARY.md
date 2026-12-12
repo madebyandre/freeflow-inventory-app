@@ -96,6 +96,10 @@ _Avoid_: Stock level, inventory count, quantity in stock
 A Product whose On-hand Quantity is at or below its Reorder Point.
 _Avoid_: Out of stock, shortage
 
+**Shortfall**:
+How far a Low Stock Product is below its Reorder Point: Reorder Point minus On-hand Quantity. It is zero for a Product exactly at its Reorder Point.
+_Avoid_: Deficit, gap, units missing
+
 **Dead Stock**:
 A Product with On-hand Quantity above zero and no Out during the Dead Stock Window. A Product that has never had an Out is judged from its first Stock Movement.
 _Avoid_: Slow movers, stale stock, obsolete stock
