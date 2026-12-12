@@ -1,12 +1,111 @@
+import { Link, useLoaderData, useRouteLoaderData } from "react-router";
+import type { Dashboard, LowStockItem } from "../../shared/dashboard";
+import type { Me } from "@/api";
+import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/money";
+
+/** The landing screen: the cash tied up in stock, then what needs reordering. */
 export function HomePage() {
+  const dashboard = useLoaderData() as Dashboard;
+  const me = useRouteLoaderData("signed-in") as Me;
+
   return (
-    <section aria-labelledby="dashboard-heading" className="grid gap-2">
+    <section aria-labelledby="dashboard-heading" className="grid gap-6">
       <h1 id="dashboard-heading" className="text-2xl font-semibold">
         Dashboard
       </h1>
-      <p className="text-muted-foreground">
-        Your Stock Value, Low Stock and Dead Stock will appear here once you add Products.
+      {dashboard.productCount === 0 ? (
+        <NoProducts isAdmin={me.user.role === "admin"} />
+      ) : (
+        <>
+          <StockValue dashboard={dashboard} currency={me.business.currency} />
+          <LowStock items={dashboard.lowStock} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function StockValue({ dashboard, currency }: { dashboard: Dashboard; currency: string }) {
+  const products = dashboard.productCount === 1 ? "1 Product" : `${dashboard.productCount} Products`;
+  return (
+    <section aria-labelledby="stock-value-heading" className="grid gap-1 rounded-lg border p-6">
+      <h2 id="stock-value-heading" className="text-sm font-medium text-muted-foreground">
+        Stock Value
+      </h2>
+      <p className="text-4xl font-semibold tracking-tight tabular-nums break-words">
+        {formatMoney(dashboard.stockValue, currency)}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Cash tied up in {products}, at what you last paid for each.
       </p>
     </section>
+  );
+}
+
+function LowStock({ items }: { items: LowStockItem[] }) {
+  return (
+    <section aria-labelledby="low-stock-heading" className="grid gap-3">
+      <div className="grid gap-1">
+        <h2 id="low-stock-heading" className="text-lg font-semibold">
+          Low Stock
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Products at or below their Reorder Point, furthest below first.
+        </p>
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-muted-foreground">
+          Nothing is at or below its Reorder Point. You're stocked up.
+        </p>
+      ) : (
+        <ul aria-label="Low Stock" className="divide-y rounded-lg border">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link
+                to={`/products/${item.id}`}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 p-4 outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{item.name}</span>
+                  <span className="block text-sm text-muted-foreground tabular-nums">
+                    {item.sku} · {item.onHandQuantity} on hand · Reorder Point {item.reorderPoint}
+                  </span>
+                </span>
+                <span className="text-right font-medium tabular-nums">{describeShortfall(item.shortfall)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function describeShortfall(shortfall: number): string {
+  if (shortfall === 0) return "At Reorder Point";
+  return `${shortfall} short`;
+}
+
+function NoProducts({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-8">
+      <p className="text-lg font-medium">Nothing to show yet</p>
+      {isAdmin ? (
+        <>
+          <p className="max-w-prose text-muted-foreground">
+            Once you add Products and record what comes in, this is where you'll see how much cash is sitting on
+            your shelves and what's about to run out.
+          </p>
+          <Button asChild>
+            <Link to="/products/new">Add a Product</Link>
+          </Button>
+        </>
+      ) : (
+        <p className="max-w-prose text-muted-foreground">
+          An Admin of your Business adds Products. Once they do, you'll see Stock Value and Low Stock here.
+        </p>
+      )}
+    </div>
   );
 }

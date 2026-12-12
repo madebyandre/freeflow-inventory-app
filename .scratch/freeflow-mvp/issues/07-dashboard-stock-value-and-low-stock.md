@@ -4,12 +4,17 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done (deploy pending)
 
-- [ ] Stock Value equals Σ On-hand Quantity × Cost Price over the Business's Products that aren't archived, and is checked against hand-calculated cases
-- [ ] Stock Value changes when an In updates the Cost Price
-- [ ] Low Stock contains exactly the Products whose On-hand Quantity is at or below their Reorder Point, ordered by shortfall, largest first
-- [ ] Figures include only the signed-in Business's data
-- [ ] Empty states for no Products and no Low Stock
-- [ ] Staff can see the dashboard
-- [ ] The dashboard is the app's landing screen and works on phones
+- [x] Stock Value equals Σ On-hand Quantity × Cost Price over the Business's Products that aren't archived, and is checked against hand-calculated cases
+- [x] Stock Value changes when an In updates the Cost Price
+- [x] Low Stock contains exactly the Products whose On-hand Quantity is at or below their Reorder Point, ordered by shortfall, largest first
+- [x] Figures include only the signed-in Business's data
+- [x] Empty states for no Products and no Low Stock
+- [x] Staff can see the dashboard
+- [x] The dashboard is the app's landing screen and works on phones
+
+## Comments
+
+- `GET /api/dashboard` returns Stock Value, the Product count and Low Stock (`src/server/insights/dashboard-routes.ts`). Archiving doesn't exist yet, so Stock Value sums every Product; ticket 10 must add the "not archived" filter to both the Stock Value and Low Stock queries, with a test.
+- Products with the same shortfall are ordered by name. A Product with Reorder Point 0 and nothing on hand counts as Low Stock (0 ≤ 0), as the glossary defines it.

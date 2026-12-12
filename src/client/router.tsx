@@ -1,5 +1,6 @@
 import { createBrowserRouter, type LoaderFunctionArgs, redirect } from "react-router";
 import type { BusinessUser } from "../shared/actor";
+import type { Dashboard } from "../shared/dashboard";
 import type { Product } from "../shared/product";
 import type { StockMovement } from "../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
@@ -53,6 +54,10 @@ async function requireAdmin(): Promise<void> {
 async function loadUsers({ request }: LoaderFunctionArgs): Promise<BusinessUser[]> {
   await requireAdmin();
   return api<BusinessUser[]>("/users", { signal: request.signal });
+}
+
+function loadDashboard({ request }: LoaderFunctionArgs): Promise<Dashboard> {
+  return api<Dashboard>("/dashboard", { signal: request.signal });
 }
 
 function loadCategories(signal: AbortSignal): Promise<string[]> {
@@ -114,7 +119,7 @@ export const router = createBrowserRouter(
         {
           errorElement: <RouteErrorPage />,
           children: [
-            { index: true, element: <HomePage /> },
+            { index: true, loader: loadDashboard, element: <HomePage /> },
             { path: "products", loader: loadProducts, element: <ProductsPage /> },
             { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
             { path: "products/:productId", loader: loadProductDetail, element: <ProductDetailPage /> },
