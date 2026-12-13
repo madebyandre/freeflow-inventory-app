@@ -23,7 +23,12 @@ export function AppShell() {
     { to: "/", label: "Dashboard", end: true },
     { to: "/products", label: "Products", end: false },
     { to: "/record", label: "Record", end: false },
-    ...(me.user.role === "admin" ? [{ to: "/users", label: "Users", end: false }] : []),
+    ...(me.user.role === "admin"
+      ? [
+          { to: "/users", label: "Users", end: false },
+          { to: "/settings", label: "Settings", end: false },
+        ]
+      : []),
   ];
 
   return (
@@ -42,7 +47,7 @@ export function AppShell() {
           </div>
         </div>
         <nav aria-label="Main" className="mx-auto max-w-5xl px-4">
-          <ul className="flex gap-1">
+          <ul className="flex gap-1 overflow-x-auto">
             {links.map((link) => (
               <li key={link.to}>
                 <NavLink
@@ -50,7 +55,7 @@ export function AppShell() {
                   end={link.end}
                   className={({ isActive }) =>
                     cn(
-                      "inline-block border-b-2 px-3 py-2 text-sm font-medium",
+                      "inline-block border-b-2 px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-3",
                       isActive
                         ? "border-foreground text-foreground"
                         : "border-transparent text-muted-foreground hover:text-foreground",

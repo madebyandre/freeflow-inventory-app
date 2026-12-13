@@ -9,6 +9,8 @@ interface Dashboard {
   stockValue: number;
   productCount: number;
   lowStock: { id: string; sku: string; name: string; onHandQuantity: number; reorderPoint: number; shortfall: number }[];
+  deadStockWindowDays: number;
+  deadStock: unknown[];
 }
 
 describe("Dashboard", () => {
@@ -35,7 +37,7 @@ describe("Dashboard", () => {
   it("starts empty for a new Business", async () => {
     const { admin } = await signUpBusiness(app);
 
-    expect(await dashboard(admin)).toEqual({ stockValue: 0, productCount: 0, lowStock: [] });
+    expect(await dashboard(admin)).toEqual({ stockValue: 0, productCount: 0, lowStock: [], deadStockWindowDays: 30, deadStock: [] });
   });
 
   it("sums On-hand Quantity × Cost Price over the Business's Products", async () => {
@@ -126,7 +128,7 @@ describe("Dashboard", () => {
       productCount: 1,
       lowStock: [{ id: beans }],
     });
-    expect(await dashboard(second.admin)).toEqual({ stockValue: 800, productCount: 1, lowStock: [] });
+    expect(await dashboard(second.admin)).toEqual({ stockValue: 800, productCount: 1, lowStock: [], deadStockWindowDays: 30, deadStock: [] });
   });
 
   it("is open to Staff", async () => {

@@ -30,7 +30,10 @@ test("an Admin adds Staff, who must change their password and can't reach Admin 
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Users" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
 
   await page.goto("/app/users");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.goto("/app/settings");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });

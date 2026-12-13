@@ -2,6 +2,7 @@ import { createBrowserRouter, type LoaderFunctionArgs, redirect } from "react-ro
 import type { BusinessUser } from "../shared/actor";
 import type { Dashboard } from "../shared/dashboard";
 import type { Product } from "../shared/product";
+import type { BusinessSettings } from "../shared/settings";
 import type { StockMovement } from "../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
 import { AppShell } from "@/pages/app-shell";
@@ -15,6 +16,7 @@ import { ProductsPage, type ProductsData } from "@/pages/products";
 import { RecordChooseProductPage } from "@/pages/record-choose-product";
 import { RecordMovementPage } from "@/pages/record-movement";
 import { RouteErrorPage } from "@/pages/route-error";
+import { SettingsPage } from "@/pages/settings";
 import { SignUpPage } from "@/pages/sign-up";
 import { UsersPage } from "@/pages/users";
 
@@ -54,6 +56,11 @@ async function requireAdmin(): Promise<void> {
 async function loadUsers({ request }: LoaderFunctionArgs): Promise<BusinessUser[]> {
   await requireAdmin();
   return api<BusinessUser[]>("/users", { signal: request.signal });
+}
+
+async function loadSettings({ request }: LoaderFunctionArgs): Promise<BusinessSettings> {
+  await requireAdmin();
+  return api<BusinessSettings>("/settings", { signal: request.signal });
 }
 
 function loadDashboard({ request }: LoaderFunctionArgs): Promise<Dashboard> {
@@ -127,6 +134,7 @@ export const router = createBrowserRouter(
             { path: "record", loader: loadProductSearch, element: <RecordChooseProductPage /> },
             { path: "products/:productId/edit", loader: loadProductForm, element: <ProductFormPage /> },
             { path: "users", loader: loadUsers, element: <UsersPage /> },
+            { path: "settings", loader: loadSettings, element: <SettingsPage /> },
           ],
         },
       ],

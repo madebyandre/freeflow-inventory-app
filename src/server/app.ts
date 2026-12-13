@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import { accountsRouter } from "./accounts/routes.js";
+import { settingsRouter } from "./accounts/settings-routes.js";
 import { usersRouter } from "./accounts/users-routes.js";
 import { createAuth } from "./auth.js";
 import { productsRouter } from "./catalogue/products-routes.js";
@@ -22,6 +23,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use("/api/health", healthRouter(deps));
   app.use("/api", accountsRouter(deps, auth));
   app.use("/api/users", usersRouter(deps, auth));
+  app.use("/api/settings", settingsRouter(deps, auth));
   app.use("/api/products/:productId/movements", movementsRouter(deps, auth));
   app.use("/api/products", productsRouter(deps, auth));
   app.use("/api/dashboard", dashboardRouter(deps, auth));

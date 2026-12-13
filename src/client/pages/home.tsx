@@ -1,13 +1,15 @@
 import { Link, useLoaderData, useRouteLoaderData } from "react-router";
-import type { Dashboard, LowStockItem } from "../../shared/dashboard";
+import type { Dashboard, DeadStockItem, LowStockItem } from "../../shared/dashboard";
 import type { Me } from "@/api";
 import { Button } from "@/components/ui/button";
+import { formatDays } from "@/lib/days";
 import { formatMoney } from "@/lib/money";
 
-/** The landing screen: the cash tied up in stock, then what needs reordering. */
+/** The landing screen: the cash tied up in stock, what needs reordering, then what isn't selling. */
 export function HomePage() {
   const dashboard = useLoaderData() as Dashboard;
   const me = useRouteLoaderData("signed-in") as Me;
+  const isAdmin = me.user.role === "admin";
 
   return (
     <section aria-labelledby="dashboard-heading" className="grid gap-6">
@@ -15,11 +17,17 @@ export function HomePage() {
         Dashboard
       </h1>
       {dashboard.productCount === 0 ? (
-        <NoProducts isAdmin={me.user.role === "admin"} />
+        <NoProducts isAdmin={isAdmin} />
       ) : (
         <>
           <StockValue dashboard={dashboard} currency={me.business.currency} />
           <LowStock items={dashboard.lowStock} />
+          <DeadStock
+            items={dashboard.deadStock}
+            windowDays={dashboard.deadStockWindowDays}
+            currency={me.business.currency}
+            isAdmin={isAdmin}
+          />
         </>
       )}
     </section>
@@ -94,6 +102,68 @@ function LowStockStatus({ item }: { item: LowStockItem }) {
   );
 }
 
+function DeadStock({
+  items,
+  windowDays,
+  currency,
+  isAdmin,
+}: {
+  items: DeadStockItem[];
+  windowDays: number;
+  currency: string;
+  isAdmin: boolean;
+}) {
+  return (
+    <section aria-labelledby="dead-stock-heading" className="grid gap-3">
+      <div className="grid gap-1">
+        <h2 id="dead-stock-heading" className="text-lg font-semibold">
+          Dead Stock
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Products with stock on hand and no Out in the last {formatDays(windowDays)}: most cash tied up first.
+          {isAdmin && (
+            <>
+              {" "}
+              <Link to="/settings" className="underline underline-offset-4 hover:text-foreground">
+                Change the window
+              </Link>
+            </>
+          )}
+        </p>
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-muted-foreground">
+          Nothing on hand has gone more than {formatDays(windowDays)} without an Out. No cash is stuck on the shelf.
+        </p>
+      ) : (
+        <ul aria-label="Dead Stock" className="divide-y rounded-lg border">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link
+                to={`/products/${item.id}`}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 p-4 outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{item.name}</span>
+                  <span className="block text-sm text-muted-foreground tabular-nums">
+                    {item.sku} · {item.onHandQuantity} on hand
+                  </span>
+                  <span className="block text-sm text-muted-foreground tabular-nums">
+                    {item.daysSinceLastOut === null
+                      ? `Never sold · stocked ${formatDays(item.daysSinceFirstMovement)} ago`
+                      : `${formatDays(item.daysSinceLastOut)} since last Out`}
+                  </span>
+                </span>
+                <span className="text-right font-medium tabular-nums">{formatMoney(item.cashTiedUp, currency)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function NoProducts({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-8">
@@ -102,7 +172,7 @@ function NoProducts({ isAdmin }: { isAdmin: boolean }) {
         <>
           <p className="max-w-prose text-muted-foreground">
             Once you add Products and record what comes in, this is where you'll see how much cash is sitting on
-            your shelves and what's about to run out.
+            your shelves, what's about to run out and what isn't selling.
           </p>
           <Button asChild>
             <Link to="/products/new">Add a Product</Link>
@@ -110,7 +180,7 @@ function NoProducts({ isAdmin }: { isAdmin: boolean }) {
         </>
       ) : (
         <p className="max-w-prose text-muted-foreground">
-          An Admin of your Business adds Products. Once they do, you'll see Stock Value and Low Stock here.
+          An Admin of your Business adds Products. Once they do, you'll see Stock Value, Low Stock and Dead Stock here.
         </p>
       )}
     </div>
