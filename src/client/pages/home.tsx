@@ -1,13 +1,21 @@
 import { Link, useLoaderData, useRouteLoaderData } from "react-router";
-import type { Dashboard, DeadStockItem, LowStockItem } from "../../shared/dashboard";
+import type { Dashboard, DeadStockItem, LowStockItem, MarginReport } from "../../shared/dashboard";
 import type { Me } from "@/api";
 import { Button } from "@/components/ui/button";
 import { formatDays } from "@/lib/days";
+import type { MarginPeriod } from "@/lib/margin-period";
 import { formatMoney } from "@/lib/money";
+import { Margin } from "@/pages/home-margin";
 
-/** The landing screen: the cash tied up in stock, what needs reordering, then what isn't selling. */
+export interface HomeData {
+  dashboard: Dashboard;
+  margin: MarginReport;
+  period: MarginPeriod;
+}
+
+/** The landing screen: the cash tied up in stock, what needs reordering, what isn't selling, then what earns money. */
 export function HomePage() {
-  const dashboard = useLoaderData() as Dashboard;
+  const { dashboard, margin, period } = useLoaderData() as HomeData;
   const me = useRouteLoaderData("signed-in") as Me;
   const isAdmin = me.user.role === "admin";
 
@@ -28,6 +36,7 @@ export function HomePage() {
             currency={me.business.currency}
             isAdmin={isAdmin}
           />
+          <Margin report={margin} period={period} currency={me.business.currency} />
         </>
       )}
     </section>
@@ -172,7 +181,7 @@ function NoProducts({ isAdmin }: { isAdmin: boolean }) {
         <>
           <p className="max-w-prose text-muted-foreground">
             Once you add Products and record what comes in, this is where you'll see how much cash is sitting on
-            your shelves, what's about to run out and what isn't selling.
+            your shelves, what's about to run out, what isn't selling and what earns you money.
           </p>
           <Button asChild>
             <Link to="/products/new">Add a Product</Link>
@@ -180,7 +189,8 @@ function NoProducts({ isAdmin }: { isAdmin: boolean }) {
         </>
       ) : (
         <p className="max-w-prose text-muted-foreground">
-          An Admin of your Business adds Products. Once they do, you'll see Stock Value, Low Stock and Dead Stock here.
+          An Admin of your Business adds Products. Once they do, you'll see Stock Value, Low Stock, Dead Stock and
+          Margin here.
         </p>
       )}
     </div>

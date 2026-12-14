@@ -1,11 +1,13 @@
-import { and, asc, desc, eq, gt, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
 import { Router } from "express";
-import type { Dashboard, DeadStockItem } from "../../shared/dashboard.js";
+import { z } from "zod";
+import { type Dashboard, type DeadStockItem, type MarginReport, marginPeriodDays } from "../../shared/dashboard.js";
 import { actorOf, requireSignedIn } from "../accounts/session.js";
 import type { Auth } from "../auth.js";
 import type { Database } from "../db/client.js";
 import { product, stockMovement } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
+import { parseBody } from "../validation.js";
 
 /** The dashboard's figures: GET /api/dashboard, for Admins and Staff alike. */
 export function dashboardRouter({ db, clock }: AppDependencies, auth: Auth): Router {
@@ -58,7 +60,116 @@ export function dashboardRouter({ db, clock }: AppDependencies, auth: Auth): Rou
     res.json(dashboard);
   });
 
+  router.get("/margin", async (req, res) => {
+    const { business } = actorOf(res);
+    const { from, to } = marginPeriod(parseBody(marginQuery, req.query), clock.now());
+    res.json(await findMargin(db, business.id, from, to));
+  });
+
   return router;
+}
+
+const isoDay = z.iso.date({ error: "Enter a date as YYYY-MM-DD." });
+
+/** Either a preset (`days`, 30 when nothing is given) or a custom `from`–`to` range, never both. */
+const marginQuery = z
+  .object({
+    days: z.enum(marginPeriodDays.map(String), { error: "Choose 7, 30 or 90 days." }).transform(Number).optional(),
+    from: isoDay.optional(),
+    to: isoDay.optional(),
+  })
+  .superRefine((query, ctx) => {
+    const custom = query.from !== undefined || query.to !== undefined;
+    if (custom && query.days !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["days"],
+        message: "Choose a preset or a date range, not both.",
+      });
+    } else if (custom && query.from === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["from"],
+        message: "Enter a start date.",
+      });
+    } else if (custom && query.to === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: "Enter an end date.",
+      });
+    } else if (query.from && query.to && query.from > query.to) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: "The end date can't be before the start date.",
+      });
+    }
+  });
+
+/**
+ * A preset covers the last `days` × 24 hours up to now, so an Out exactly that
+ * long ago still counts. A custom range covers whole UTC days, both ends
+ * included: a Business has no time zone yet.
+ */
+function marginPeriod(query: z.infer<typeof marginQuery>, now: Date): { from: Date; to: Date } {
+  if (query.from && query.to) {
+    return {
+      from: new Date(`${query.from}T00:00:00.000Z`),
+      to: new Date(`${query.to}T23:59:59.999Z`),
+    };
+  }
+  return {
+    from: new Date(now.getTime() - (query.days ?? 30) * dayMs),
+    to: now,
+  };
+}
+
+/**
+ * Margin per Product over [from, to]: for each Out, (Unit Sale Price − the Cost
+ * Price stored at the time of the Out) × quantity. Largest Margin first.
+ */
+async function findMargin(db: Database, businessId: string, from: Date, to: Date): Promise<MarginReport> {
+  // Outs are stored as negative quantity changes.
+  const units = sql`(-${stockMovement.quantityChange})::bigint`;
+  const unitsSold = sql<string>`sum(${units})`;
+  const revenue = sql<string>`sum(${units} * ${stockMovement.unitSalePrice})`;
+  const margin = sql<string>`sum(${units} * (${stockMovement.unitSalePrice} - ${stockMovement.costPriceAtSale}))`;
+
+  const rows = await db
+    .select({
+      id: product.id,
+      sku: product.sku,
+      name: product.name,
+      unitsSold,
+      revenue,
+      margin,
+    })
+    .from(stockMovement)
+    .innerJoin(product, eq(product.id, stockMovement.productId))
+    .where(
+      and(
+        eq(stockMovement.businessId, businessId),
+        eq(stockMovement.type, "out"),
+        gte(stockMovement.createdAt, from),
+        lte(stockMovement.createdAt, to),
+      ),
+    )
+    .groupBy(product.id)
+    .orderBy(desc(margin), asc(sql`lower(${product.name})`), asc(product.sku));
+
+  const products = rows.map((row) => ({
+    ...row,
+    unitsSold: Number(row.unitsSold),
+    revenue: Number(row.revenue),
+    margin: Number(row.margin),
+  }));
+  return {
+    from: from.toISOString(),
+    to: to.toISOString(),
+    totalMargin: products.reduce((total, row) => total + row.margin, 0),
+    products,
+  };
 }
 
 const dayMs = 24 * 60 * 60 * 1000;

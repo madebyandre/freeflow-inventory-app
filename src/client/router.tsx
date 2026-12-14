@@ -1,13 +1,14 @@
 import { createBrowserRouter, type LoaderFunctionArgs, redirect } from "react-router";
 import type { BusinessUser } from "../shared/actor";
-import type { Dashboard } from "../shared/dashboard";
+import type { Dashboard, MarginReport } from "../shared/dashboard";
 import type { Product } from "../shared/product";
 import type { BusinessSettings } from "../shared/settings";
 import type { StockMovement } from "../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
+import { marginPeriodFromUrl, marginQuery } from "@/lib/margin-period";
 import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
-import { HomePage } from "@/pages/home";
+import { type HomeData, HomePage } from "@/pages/home";
 import { LogInPage } from "@/pages/log-in";
 import { NotFoundPage } from "@/pages/not-found";
 import { ProductDetailPage, type ProductDetailData } from "@/pages/product-detail";
@@ -63,8 +64,13 @@ async function loadSettings({ request }: LoaderFunctionArgs): Promise<BusinessSe
   return api<BusinessSettings>("/settings", { signal: request.signal });
 }
 
-function loadDashboard({ request }: LoaderFunctionArgs): Promise<Dashboard> {
-  return api<Dashboard>("/dashboard", { signal: request.signal });
+async function loadDashboard({ request }: LoaderFunctionArgs): Promise<HomeData> {
+  const period = marginPeriodFromUrl(new URL(request.url).searchParams);
+  const [dashboard, margin] = await Promise.all([
+    api<Dashboard>("/dashboard", { signal: request.signal }),
+    api<MarginReport>(`/dashboard/margin?${marginQuery(period)}`, { signal: request.signal }),
+  ]);
+  return { dashboard, margin, period };
 }
 
 function loadCategories(signal: AbortSignal): Promise<string[]> {

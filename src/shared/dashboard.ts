@@ -37,3 +37,28 @@ export interface Dashboard {
   /** Most cash tied up first, then by name. */
   deadStock: DeadStockItem[];
 }
+
+/** The preset Margin periods, in days. The dashboard opens on 30. */
+export const marginPeriodDays = [7, 30, 90] as const;
+
+/** One Product's sales over a Margin period. */
+export interface MarginItem {
+  id: string;
+  sku: string;
+  name: string;
+  unitsSold: number;
+  /** Σ Unit Sale Price × quantity over the period's Outs. */
+  revenue: number;
+  /** Σ (Unit Sale Price − Cost Price at the time of the Out) × quantity. Can be zero or negative. */
+  margin: number;
+}
+
+/** GET /api/dashboard/margin. Money is in the currency's smallest unit. */
+export interface MarginReport {
+  /** The period's start and end, both included, as ISO timestamps. */
+  from: string;
+  to: string;
+  totalMargin: number;
+  /** Every Product with an Out in the period: the top sellers, largest Margin first, then by name. */
+  products: MarginItem[];
+}
