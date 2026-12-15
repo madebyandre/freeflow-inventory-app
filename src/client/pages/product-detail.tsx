@@ -98,7 +98,7 @@ function ArchiveControl({ product }: { product: Product }) {
 }
 
 /** What follows a Movement's quantity: the Unit Cost, the Unit Sale Price or the Adjustment Reason. */
-function describeMovementDetail(movement: StockMovement, money: (minor: number) => string): string {
+export function describeMovementDetail(movement: StockMovement, money: (minor: number) => string): string {
   if (movement.type === "adjustment") {
     return movement.adjustmentReason ? ` · ${adjustmentReasonLabels[movement.adjustmentReason]}` : "";
   }

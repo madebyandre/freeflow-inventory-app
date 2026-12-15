@@ -3,13 +3,15 @@ import type { BusinessUser } from "../shared/actor";
 import type { Dashboard, MarginReport } from "../shared/dashboard";
 import type { Product } from "../shared/product";
 import type { BusinessSettings } from "../shared/settings";
-import type { StockMovement } from "../shared/stock-movement";
+import type { MovementFilterOptions, MovementPage, StockMovement } from "../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
+import { historyFilterQuery } from "@/lib/history-filters";
 import { marginPeriodFromUrl, marginQueryString } from "@/lib/margin-period";
 import { ArchivedProductsPage } from "@/pages/archived-products";
 import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
 import { type HomeData, HomePage } from "@/pages/home";
+import { type HistoryData, HistoryPage } from "@/pages/history";
 import { LogInPage } from "@/pages/log-in";
 import { NotFoundPage } from "@/pages/not-found";
 import { ProductDetailPage, type ProductDetailData } from "@/pages/product-detail";
@@ -72,6 +74,15 @@ async function loadDashboard({ request }: LoaderFunctionArgs): Promise<HomeData>
     api<MarginReport>(`/dashboard/margin?${marginQueryString(period)}`, { signal: request.signal }),
   ]);
   return { dashboard, margin, period };
+}
+
+async function loadHistory({ request }: LoaderFunctionArgs): Promise<HistoryData> {
+  const query = historyFilterQuery(new URL(request.url).searchParams);
+  const [firstPage, options] = await Promise.all([
+    api<MovementPage>(`/movements?${query}`, { signal: request.signal }),
+    api<MovementFilterOptions>("/movements/filters", { signal: request.signal }),
+  ]);
+  return { firstPage, options, query };
 }
 
 function loadCategories(signal: AbortSignal): Promise<string[]> {
@@ -146,6 +157,7 @@ export const router = createBrowserRouter(
           errorElement: <RouteErrorPage />,
           children: [
             { index: true, loader: loadDashboard, element: <HomePage /> },
+            { path: "history", loader: loadHistory, element: <HistoryPage /> },
             { path: "products", loader: loadProducts, element: <ProductsPage /> },
             { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
             { path: "products/archived", loader: loadArchivedProducts, element: <ArchivedProductsPage /> },

@@ -51,6 +51,24 @@ export interface StockMovement {
   createdAt: string;
 }
 
+/** A Stock Movement in the Business-wide history, with the Product it changed. */
+export interface HistoryMovement extends StockMovement {
+  productSku: string;
+  productName: string;
+}
+
+/** One page of the Movement history, newest first. `nextCursor` is null on the last page. */
+export interface MovementPage {
+  movements: HistoryMovement[];
+  nextCursor: string | null;
+}
+
+/** What the history's Product and User filters can choose from: Archived Products and deactivated Users included. */
+export interface MovementFilterOptions {
+  products: { id: string; sku: string; name: string; archived: boolean }[];
+  users: { id: string; name: string; deactivated: boolean }[];
+}
+
 /** What recording a Stock Movement answers with. */
 export interface RecordedMovement {
   movement: StockMovement;

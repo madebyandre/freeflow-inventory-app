@@ -8,6 +8,7 @@ import type { AppDependencies } from "./dependencies.js";
 import { apiNotFound, errorHandler } from "./errors.js";
 import { dashboardRouter } from "./insights/dashboard-routes.js";
 import { healthRouter } from "./routes/health.js";
+import { historyRouter } from "./stock/history-routes.js";
 import { movementsRouter } from "./stock/movements-routes.js";
 
 /**
@@ -24,6 +25,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use("/api", accountsRouter(deps, auth));
   app.use("/api/users", usersRouter(deps, auth));
   app.use("/api/settings", settingsRouter(deps, auth));
+  app.use("/api/movements", historyRouter(deps, auth));
   app.use("/api/products/:productId/movements", movementsRouter(deps, auth));
   app.use("/api/products", productsRouter(deps, auth));
   app.use("/api/dashboard", dashboardRouter(deps, auth));

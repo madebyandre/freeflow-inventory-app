@@ -23,6 +23,7 @@ export function AppShell() {
     { to: "/", label: "Dashboard", end: true },
     { to: "/products", label: "Products", end: false },
     { to: "/record", label: "Record", end: false },
+    { to: "/history", label: "History", end: false },
     ...(me.user.role === "admin"
       ? [
           { to: "/users", label: "Users", end: false },
