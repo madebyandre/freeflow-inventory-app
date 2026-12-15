@@ -1,9 +1,9 @@
-import { marginPeriodDays } from "../../shared/dashboard";
+import { defaultMarginPeriodDays, marginPeriodDays } from "../../shared/dashboard";
 
 /** The period the dashboard's Margin covers: a preset number of days, or a custom range of dates. */
 export type MarginPeriod = { days: number } | { from: string; to: string };
 
-export const defaultMarginPeriod: MarginPeriod = { days: 30 };
+export const defaultMarginPeriod: MarginPeriod = { days: defaultMarginPeriodDays };
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -22,7 +22,7 @@ export function marginPeriodFromUrl(params: URLSearchParams): MarginPeriod {
 }
 
 /** The query string for the period, used both by the dashboard's address and the API. */
-export function marginQuery(period: MarginPeriod): string {
+export function marginQueryString(period: MarginPeriod): string {
   return new URLSearchParams("days" in period ? { days: String(period.days) } : period).toString();
 }
 

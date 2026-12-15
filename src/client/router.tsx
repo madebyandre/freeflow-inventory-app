@@ -5,7 +5,7 @@ import type { Product } from "../shared/product";
 import type { BusinessSettings } from "../shared/settings";
 import type { StockMovement } from "../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
-import { marginPeriodFromUrl, marginQuery } from "@/lib/margin-period";
+import { marginPeriodFromUrl, marginQueryString } from "@/lib/margin-period";
 import { ArchivedProductsPage } from "@/pages/archived-products";
 import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
@@ -69,7 +69,7 @@ async function loadDashboard({ request }: LoaderFunctionArgs): Promise<HomeData>
   const period = marginPeriodFromUrl(new URL(request.url).searchParams);
   const [dashboard, margin] = await Promise.all([
     api<Dashboard>("/dashboard", { signal: request.signal }),
-    api<MarginReport>(`/dashboard/margin?${marginQuery(period)}`, { signal: request.signal }),
+    api<MarginReport>(`/dashboard/margin?${marginQueryString(period)}`, { signal: request.signal }),
   ]);
   return { dashboard, margin, period };
 }

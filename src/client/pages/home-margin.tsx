@@ -4,7 +4,7 @@ import { type MarginItem, type MarginReport, marginPeriodDays } from "../../shar
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { describeMarginPeriod, type MarginPeriod, marginQuery } from "@/lib/margin-period";
+import { describeMarginPeriod, type MarginPeriod, marginQueryString } from "@/lib/margin-period";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -97,7 +97,7 @@ function PeriodPicker({ period }: { period: MarginPeriod }) {
         {marginPeriodDays.map((days) => (
           <Link
             key={days}
-            to={`?${marginQuery({ days })}`}
+            to={`?${marginQueryString({ days })}`}
             preventScrollReset
             aria-current={"days" in period && period.days === days}
             className={optionClass}
@@ -117,7 +117,7 @@ function PeriodPicker({ period }: { period: MarginPeriod }) {
           Custom
         </button>
       </div>
-      {showCustom && <CustomRange key={marginQuery(period)} period={period} />}
+      {showCustom && <CustomRange key={marginQueryString(period)} period={period} />}
     </div>
   );
 }

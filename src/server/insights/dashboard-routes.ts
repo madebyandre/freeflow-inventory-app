@@ -1,7 +1,13 @@
 import { and, asc, desc, eq, gt, gte, isNull, lt, lte, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
-import { type Dashboard, type DeadStockItem, type MarginReport, marginPeriodDays } from "../../shared/dashboard.js";
+import {
+  type Dashboard,
+  type DeadStockItem,
+  defaultMarginPeriodDays,
+  type MarginReport,
+  marginPeriodDays,
+} from "../../shared/dashboard.js";
 import { actorOf, requireSignedIn } from "../accounts/session.js";
 import type { Auth } from "../auth.js";
 import type { Database } from "../db/client.js";
@@ -63,19 +69,21 @@ export function dashboardRouter({ db, clock }: AppDependencies, auth: Auth): Rou
 
   router.get("/margin", async (req, res) => {
     const { business } = actorOf(res);
-    const { from, to } = marginPeriod(parseBody(marginQuery, req.query), clock.now());
+    const { from, to } = marginRange(parseBody(marginQuerySchema, req.query), clock.now());
     res.json(await findMargin(db, business.id, from, to));
   });
 
   return router;
 }
 
+const dayMs = 24 * 60 * 60 * 1000;
+
 const isoDay = z.iso.date({ error: "Enter a date as YYYY-MM-DD." });
 
-/** Either a preset (`days`, 30 when nothing is given) or a custom `from`–`to` range, never both. */
-const marginQuery = z
+/** Either a preset (`days`, the default when nothing is given) or a custom `from`–`to` range, never both. */
+const marginQuerySchema = z
   .object({
-    days: z.enum(marginPeriodDays.map(String), { error: "Choose 7, 30 or 90 days." }).transform(Number).optional(),
+    days: z.enum(marginPeriodDays.map(String), { error: `Choose ${marginPeriodDays.join(", ")} days.` }).transform(Number).optional(),
     from: isoDay.optional(),
     to: isoDay.optional(),
   })
@@ -113,7 +121,7 @@ const marginQuery = z
  * long ago still counts. A custom range covers whole UTC days, both ends
  * included: a Business has no time zone yet.
  */
-function marginPeriod(query: z.infer<typeof marginQuery>, now: Date): { from: Date; to: Date } {
+function marginRange(query: z.infer<typeof marginQuerySchema>, now: Date): { from: Date; to: Date } {
   if (query.from && query.to) {
     return {
       from: new Date(`${query.from}T00:00:00.000Z`),
@@ -121,7 +129,7 @@ function marginPeriod(query: z.infer<typeof marginQuery>, now: Date): { from: Da
     };
   }
   return {
-    from: new Date(now.getTime() - (query.days ?? 30) * dayMs),
+    from: new Date(now.getTime() - (query.days ?? defaultMarginPeriodDays) * dayMs),
     to: now,
   };
 }
@@ -173,7 +181,6 @@ async function findMargin(db: Database, businessId: string, from: Date, to: Date
   };
 }
 
-const dayMs = 24 * 60 * 60 * 1000;
 
 /**
  * Products with stock on hand whose last Out (or, if they've never had one,

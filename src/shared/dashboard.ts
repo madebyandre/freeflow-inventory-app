@@ -38,8 +38,11 @@ export interface Dashboard {
   deadStock: DeadStockItem[];
 }
 
-/** The preset Margin periods, in days. The dashboard opens on 30. */
+/** The preset Margin periods, in days. */
 export const marginPeriodDays = [7, 30, 90] as const;
+
+/** The preset the dashboard opens on, and the API uses when no period is given. */
+export const defaultMarginPeriodDays: (typeof marginPeriodDays)[number] = 30;
 
 /** One Product's sales over a Margin period. */
 export interface MarginItem {
