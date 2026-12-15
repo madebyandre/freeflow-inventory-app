@@ -1,8 +1,10 @@
-import { Link, useLoaderData, useRouteLoaderData } from "react-router";
+import { Link, useLoaderData, useNavigate, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Product } from "../../shared/product";
 import { adjustmentReasonLabels, type StockMovement, stockMovementLabels } from "../../shared/stock-movement";
-import type { Me } from "@/api";
+import { api, type Me } from "@/api";
+import { FormError } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
+import { useFormSubmit } from "@/hooks/use-form-submit";
 import { formatMoney } from "@/lib/money";
 
 export interface ProductDetailData {
@@ -15,6 +17,7 @@ export function ProductDetailPage() {
   const { product, movements } = useLoaderData() as ProductDetailData;
   const me = useRouteLoaderData("signed-in") as Me;
   const money = (minor: number) => formatMoney(minor, me.business.currency);
+  const isAdmin = me.user.role === "admin";
 
   const figures = [
     { label: "SKU", value: product.sku },
@@ -27,24 +30,36 @@ export function ProductDetailPage() {
 
   return (
     <section aria-labelledby="product-heading" className="grid gap-6">
-      <Link to="/products" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        ← All Products
+      <Link
+        to={product.archived ? "/products/archived" : "/products"}
+        className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+      >
+        {product.archived ? "← Archived Products" : "← All Products"}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 id="product-heading" className="text-2xl font-semibold break-words">
           {product.name}
         </h1>
         <div className="flex gap-2">
-          <Button asChild>
-            <Link to={`/products/${product.id}/record`}>Record stock</Link>
-          </Button>
-          {me.user.role === "admin" && (
+          {!product.archived && (
+            <Button asChild>
+              <Link to={`/products/${product.id}/record`}>Record stock</Link>
+            </Button>
+          )}
+          {isAdmin && (
             <Button asChild variant="outline">
               <Link to={`/products/${product.id}/edit`}>Edit</Link>
             </Button>
           )}
         </div>
       </div>
+      {product.archived && (
+        <p className="rounded-lg border border-dashed p-4 text-muted-foreground">
+          This Product is archived: it's hidden from the Product list and the dashboard, and takes no new stock.
+          Its history stays here.
+        </p>
+      )}
+      {isAdmin && <ArchiveControl product={product} />}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
         {figures.map(({ label, value }) => (
           <div key={label} className="grid gap-1 bg-background p-4">
@@ -55,6 +70,30 @@ export function ProductDetailPage() {
       </dl>
       <MovementHistory movements={movements} money={money} />
     </section>
+  );
+}
+
+/** Admins archive a Product that's no longer stocked, or put an Archived one back in use. */
+function ArchiveControl({ product }: { product: Product }) {
+  const navigate = useNavigate();
+  const revalidator = useRevalidator();
+  const { onSubmit, submitting, formError, errorRef } = useFormSubmit(async () => {
+    if (product.archived) {
+      await api(`/products/${product.id}/unarchive`, { method: "POST" });
+      await revalidator.revalidate();
+    } else {
+      await api(`/products/${product.id}/archive`, { method: "POST" });
+      await navigate("/products/archived");
+    }
+  });
+
+  return (
+    <form onSubmit={onSubmit} className="grid justify-items-start gap-3">
+      <FormError message={formError} ref={errorRef} />
+      <Button type="submit" variant="outline" disabled={submitting}>
+        {product.archived ? "Un-archive Product" : "Archive Product"}
+      </Button>
+    </form>
   );
 }
 

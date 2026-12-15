@@ -32,9 +32,14 @@ export function ProductsPage() {
           <p className="text-muted-foreground">Everything your Business stocks, with what's on hand now.</p>
         </div>
         {isAdmin && !empty && (
-          <Button asChild>
-            <Link to="/products/new">Add Product</Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link to="/products/archived">Archived Products</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/products/new">Add Product</Link>
+            </Button>
+          </div>
         )}
       </div>
 
@@ -80,7 +85,7 @@ export function ProductsPage() {
   );
 }
 
-function ProductList({ products, currency }: { products: Product[]; currency: string }) {
+export function ProductList({ products, currency }: { products: Product[]; currency: string }) {
   return (
     <ul aria-label="Products" className="divide-y rounded-lg border">
       {products.map((product) => (

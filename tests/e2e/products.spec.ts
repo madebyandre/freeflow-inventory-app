@@ -55,6 +55,7 @@ test("an Admin adds, finds and edits a Product; Staff can only view it", async (
   await page.getByRole("link", { name: /Espresso beans 250g/ }).click();
   await expect(page.getByRole("heading", { name: "Espresso beans 250g" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Archive Product" })).toHaveCount(0);
   await page.goto("/app/products/new");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });

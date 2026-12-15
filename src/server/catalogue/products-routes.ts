@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 import type { Product } from "../../shared/product.js";
@@ -39,6 +39,8 @@ const productBody = z.object({
 const listQuery = z.object({
   search: z.string().trim().max(200).optional(),
   category: z.string().trim().max(80).optional(),
+  /** `true` lists the Archived Products instead of the ones in use. */
+  archived: z.enum(["true"]).optional(),
 });
 
 /** The Business's catalogue: everything under /api/products. */
@@ -46,10 +48,13 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
   const router = Router();
   router.use(requireSignedIn(auth, db));
 
-  /** The Business's Products by name, optionally searched by SKU or name and filtered by Category. */
+  /** The Business's Products in use by name (or the Archived ones), optionally searched by SKU or name and filtered by Category. */
   router.get("/", async (req, res) => {
     const query = parseBody(listQuery, req.query);
-    const conditions: (SQL | undefined)[] = [eq(product.businessId, actorOf(res).business.id)];
+    const conditions: (SQL | undefined)[] = [
+      eq(product.businessId, actorOf(res).business.id),
+      query.archived ? isNotNull(product.archivedAt) : isNull(product.archivedAt),
+    ];
     if (query.search) {
       const pattern = `%${escapeLike(query.search)}%`;
       conditions.push(or(ilike(product.sku, pattern), ilike(product.name, pattern)));
@@ -69,7 +74,7 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
     const rows = await db
       .selectDistinct({ category: product.category })
       .from(product)
-      .where(eq(product.businessId, actorOf(res).business.id));
+      .where(and(eq(product.businessId, actorOf(res).business.id), isNull(product.archivedAt)));
     const categories = rows.map((row) => row.category);
     res.json(categories.sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })));
   });
@@ -107,6 +112,46 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
       .where(ofBusiness(businessId, req.params.productId))
       .returning()
       .catch(rethrowSkuTaken);
+    if (!row) throw productNotFound();
+    res.json(toProduct(row));
+  });
+
+  /**
+   * Archives a Product that's no longer stocked. The row is locked, as when
+   * recording a Movement, so stock can't arrive between the check and the update.
+   */
+  router.post<{ productId: string }>("/:productId/archive", requireAdmin, async (req, res) => {
+    const businessId = actorOf(res).business.id;
+    const archived = await db.transaction(async (tx) => {
+      const [locked] = await tx.select().from(product).where(ofBusiness(businessId, req.params.productId)).for("update");
+      if (!locked) throw productNotFound();
+      if (locked.archivedAt) return locked;
+      if (locked.onHandQuantity > 0) {
+        throw new AppError(
+          409,
+          "product_has_stock",
+          `This Product still has ${locked.onHandQuantity} on hand. Record an Adjustment or sell the stock first, then archive it.`,
+          { onHandQuantity: locked.onHandQuantity },
+        );
+      }
+      const now = clock.now();
+      const [row] = await tx
+        .update(product)
+        .set({ archivedAt: now, updatedAt: now })
+        .where(eq(product.id, locked.id))
+        .returning();
+      return row!;
+    });
+    res.json(toProduct(archived));
+  });
+
+  /** Puts an Archived Product back in use. */
+  router.post<{ productId: string }>("/:productId/unarchive", requireAdmin, async (req, res) => {
+    const [row] = await db
+      .update(product)
+      .set({ archivedAt: null, updatedAt: clock.now() })
+      .where(ofBusiness(actorOf(res).business.id, req.params.productId))
+      .returning();
     if (!row) throw productNotFound();
     res.json(toProduct(row));
   });
@@ -152,5 +197,6 @@ function toProduct(row: typeof product.$inferSelect): Product {
     salePrice: row.salePrice,
     reorderPoint: row.reorderPoint,
     onHandQuantity: row.onHandQuantity,
+    archived: row.archivedAt !== null,
   };
 }

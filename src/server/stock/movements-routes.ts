@@ -92,6 +92,9 @@ export function movementsRouter({ db, clock }: AppDependencies, auth: Auth): Rou
     const recorded = await db.transaction(async (tx) => {
       const [locked] = await tx.select().from(product).where(where).for("update");
       if (!locked) throw productNotFound();
+      if (locked.archivedAt) {
+        throw new AppError(409, "product_archived", "This Product is archived. Un-archive it before recording stock.");
+      }
       const now = clock.now();
 
       const change = signedQuantity(input);

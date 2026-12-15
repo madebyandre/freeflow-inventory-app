@@ -38,6 +38,8 @@ export const product = pgTable(
     reorderPoint: integer("reorder_point").notNull(),
     /** Derived from the Product's Stock Movements; only the Stock Ledger writes it (ADR-0001). */
     onHandQuantity: integer("on_hand_quantity").notNull().default(0),
+    /** When an Admin archived the Product (only possible at zero On-hand Quantity); null while it's in use. */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },

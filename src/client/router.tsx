@@ -6,6 +6,7 @@ import type { BusinessSettings } from "../shared/settings";
 import type { StockMovement } from "../shared/stock-movement";
 import { ApiError, api, type Me } from "@/api";
 import { marginPeriodFromUrl, marginQuery } from "@/lib/margin-period";
+import { ArchivedProductsPage } from "@/pages/archived-products";
 import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
 import { type HomeData, HomePage } from "@/pages/home";
@@ -95,6 +96,18 @@ async function loadProduct({ params, request }: LoaderFunctionArgs): Promise<Pro
   return api<Product>(`/products/${params.productId}`, { signal: request.signal });
 }
 
+async function loadArchivedProducts({ request }: LoaderFunctionArgs): Promise<Product[]> {
+  await requireAdmin();
+  return api<Product[]>("/products?archived=true", { signal: request.signal });
+}
+
+/** Stock can't be recorded against an Archived Product, so its page is the detail page. */
+async function loadProductToRecord(args: LoaderFunctionArgs): Promise<Product> {
+  const product = await loadProduct(args);
+  if (product.archived) throw redirect(`/products/${product.id}`);
+  return product;
+}
+
 async function loadProductDetail(args: LoaderFunctionArgs): Promise<ProductDetailData> {
   const [product, movements] = await Promise.all([
     loadProduct(args),
@@ -135,8 +148,9 @@ export const router = createBrowserRouter(
             { index: true, loader: loadDashboard, element: <HomePage /> },
             { path: "products", loader: loadProducts, element: <ProductsPage /> },
             { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
+            { path: "products/archived", loader: loadArchivedProducts, element: <ArchivedProductsPage /> },
             { path: "products/:productId", loader: loadProductDetail, element: <ProductDetailPage /> },
-            { path: "products/:productId/record", loader: loadProduct, element: <RecordMovementPage /> },
+            { path: "products/:productId/record", loader: loadProductToRecord, element: <RecordMovementPage /> },
             { path: "record", loader: loadProductSearch, element: <RecordChooseProductPage /> },
             { path: "products/:productId/edit", loader: loadProductForm, element: <ProductFormPage /> },
             { path: "users", loader: loadUsers, element: <UsersPage /> },

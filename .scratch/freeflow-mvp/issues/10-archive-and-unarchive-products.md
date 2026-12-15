@@ -4,14 +4,23 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done (deploy pending)
 
-- [ ] Archiving a Product with On-hand Quantity above 0 is refused with a specific error and a helpful message
-- [ ] Archiving a Product with On-hand Quantity 0 succeeds
-- [ ] Archived Products are left out of the default Product list and appear in the Archived Products view
-- [ ] Recording any Movement against an Archived Product is refused
-- [ ] Archived Products still appear in their past Movements and in Margin for periods when they sold
-- [ ] An Admin can un-archive a Product, and it goes back to the list
-- [ ] The dashboard leaves Archived Products out of Stock Value, Low Stock and its Product count (`src/server/insights/dashboard-routes.ts`). An Archived Product always has On-hand Quantity 0, so without the filter every one would show as Low Stock
-- [ ] Staff can't archive or un-archive (refused on the server, hidden in the interface)
-- [ ] Playwright journey: archiving is refused while there's stock, then allowed after a removing Adjustment
+- [x] Archiving a Product with On-hand Quantity above 0 is refused with a specific error and a helpful message
+- [x] Archiving a Product with On-hand Quantity 0 succeeds
+- [x] Archived Products are left out of the default Product list and appear in the Archived Products view
+- [x] Recording any Movement against an Archived Product is refused
+- [x] Archived Products still appear in their past Movements and in Margin for periods when they sold
+- [x] An Admin can un-archive a Product, and it goes back to the list
+- [x] The dashboard leaves Archived Products out of Stock Value, Low Stock and its Product count (`src/server/insights/dashboard-routes.ts`). An Archived Product always has On-hand Quantity 0, so without the filter every one would show as Low Stock
+- [x] Staff can't archive or un-archive (refused on the server, hidden in the interface)
+- [x] Playwright journey: archiving is refused while there's stock, then allowed after a removing Adjustment
+
+## Comments
+
+- `product.archived_at` (migration 0006) is null while a Product is in use. `POST /api/products/:id/archive` and `/unarchive` are Admin-only. Archiving locks the Product row like a Movement does, so stock can't arrive between the check and the update. With stock on hand it answers 409 `product_has_stock`, with `onHandQuantity` and a message saying to record an Adjustment or sell the stock first. Archiving an already Archived Product just returns it.
+- `GET /api/products` leaves Archived Products out; `?archived=true` lists only them. Categories suggested while typing also leave them out. The Product API now returns `archived`.
+- Recording any Movement against an Archived Product answers 409 `product_archived`.
+- The dashboard's Stock Value, Low Stock and Product count skip Archived Products. Dead Stock needs stock on hand, so it never includes one. Margin and the Movement history still include them.
+- Interface: Admins get "Archive Product" / "Un-archive Product" on the Product page and an "Archived Products" view (`/app/products/archived`, Admin-only) linked from the Products page. Staff see neither. An Archived Product's page hides "Record stock", and its record URL redirects back to the Product.
+- Tests: `tests/api/archive-products.test.ts` and `tests/e2e/archive-products.spec.ts` (desktop and phone).

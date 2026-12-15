@@ -21,7 +21,7 @@ describe("Products", () => {
     const created = await admin.post("/api/products").send(espresso);
 
     expect(created.status).toBe(201);
-    expect(created.body).toEqual({ id: expect.any(String), ...espresso, onHandQuantity: 0 });
+    expect(created.body).toEqual({ id: expect.any(String), ...espresso, onHandQuantity: 0, archived: false });
     const read = await admin.get(`/api/products/${created.body.id}`);
     expect(read.body).toEqual(created.body);
   });
@@ -62,7 +62,7 @@ describe("Products", () => {
     const response = await admin.patch(`/api/products/${id}`).send(edited);
 
     expect(response.status).toBe(200);
-    expect((await admin.get(`/api/products/${id}`)).body).toEqual({ id, ...edited, onHandQuantity: 0 });
+    expect((await admin.get(`/api/products/${id}`)).body).toEqual({ id, ...edited, onHandQuantity: 0, archived: false });
   });
 
   it("refuses an edit to a SKU another Product uses, but allows keeping its own", async () => {

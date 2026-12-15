@@ -10,4 +10,6 @@ export interface Product {
   salePrice: number;
   reorderPoint: number;
   onHandQuantity: number;
+  /** An Archived Product is hidden from lists and takes no new Stock Movements. */
+  archived: boolean;
 }

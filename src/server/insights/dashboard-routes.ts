@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNull, lt, lte, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 import { type Dashboard, type DeadStockItem, type MarginReport, marginPeriodDays } from "../../shared/dashboard.js";
@@ -16,7 +16,8 @@ export function dashboardRouter({ db, clock }: AppDependencies, auth: Auth): Rou
 
   router.get("/", async (_req, res) => {
     const { business } = actorOf(res);
-    const inBusiness = eq(product.businessId, business.id);
+    // Archived Products are out of use, so they count in none of the figures.
+    const inBusiness = and(eq(product.businessId, business.id), isNull(product.archivedAt));
     const shortfall = sql<number>`${product.reorderPoint} - ${product.onHandQuantity}`;
 
     const [[totals], lowStock, deadStock] = await Promise.all([
