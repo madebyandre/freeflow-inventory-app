@@ -186,6 +186,12 @@ function NoProducts({ isAdmin }: { isAdmin: boolean }) {
           <Button asChild>
             <Link to="/products/new">Add a Product</Link>
           </Button>
+          <p className="text-sm text-muted-foreground">
+            Have them in a spreadsheet?{" "}
+            <Link to="/products/import" className="font-medium text-foreground underline underline-offset-4">
+              Or import them from a CSV
+            </Link>
+          </p>
         </>
       ) : (
         <p className="max-w-prose text-muted-foreground">

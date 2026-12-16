@@ -20,3 +20,10 @@ export function connectDatabase(connectionString: string): DatabaseConnection {
   const db = drizzle(pool, { schema });
   return { db, close: () => pool.end() };
 }
+
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Runs a bulk statement a thousand rows at a time, so none has too many parameters. */
+export async function inChunks<T>(rows: T[], write: (chunk: T[]) => Promise<void>) {
+  for (let start = 0; start < rows.length; start += 1000) await write(rows.slice(start, start + 1000));
+}

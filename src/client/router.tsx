@@ -12,6 +12,7 @@ import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
 import { type HomeData, HomePage } from "@/pages/home";
 import { type HistoryData, HistoryPage } from "@/pages/history";
+import { ImportProductsPage } from "@/pages/import-products";
 import { LogInPage } from "@/pages/log-in";
 import { NotFoundPage } from "@/pages/not-found";
 import { ProductDetailPage, type ProductDetailData } from "@/pages/product-detail";
@@ -55,6 +56,11 @@ async function redirectIfSignedIn(): Promise<null> {
 async function requireAdmin(): Promise<void> {
   const me = await requireMe();
   if (me.user.role !== "admin") throw redirect("/");
+}
+
+async function requireAdminPage(): Promise<null> {
+  await requireAdmin();
+  return null;
 }
 
 async function loadUsers({ request }: LoaderFunctionArgs): Promise<BusinessUser[]> {
@@ -161,6 +167,7 @@ export const router = createBrowserRouter(
             { path: "products", loader: loadProducts, element: <ProductsPage /> },
             { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
             { path: "products/archived", loader: loadArchivedProducts, element: <ArchivedProductsPage /> },
+            { path: "products/import", loader: requireAdminPage, element: <ImportProductsPage /> },
             { path: "products/:productId", loader: loadProductDetail, element: <ProductDetailPage /> },
             { path: "products/:productId/record", loader: loadProductToRecord, element: <RecordMovementPage /> },
             { path: "record", loader: loadProductSearch, element: <RecordChooseProductPage /> },

@@ -23,10 +23,13 @@ export async function api<T = void>(
 ): Promise<T> {
   let response: Response;
   try {
+    // A file is sent as it is, as CSV; anything else as JSON.
+    const file = options.body instanceof Blob ? options.body : undefined;
+    const json = options.body === undefined || file ? undefined : JSON.stringify(options.body);
     response = await fetch(`/api${path}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: options.body === undefined ? undefined : { "Content-Type": file ? "text/csv" : "application/json" },
+      body: file ?? json,
       credentials: "same-origin",
       signal: options.signal,
     });

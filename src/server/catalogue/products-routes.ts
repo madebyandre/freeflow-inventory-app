@@ -8,33 +8,9 @@ import { isUniqueViolation } from "../db/errors.js";
 import { product } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
+import { parseBody } from "../validation.js";
+import { productFields } from "./product-fields.js";
 import { ofBusiness, productNotFound } from "./product-lookup.js";
-import { moneyField, parseBody } from "../validation.js";
-
-const productBody = z.object({
-  sku: z
-    .string({ error: "Enter a SKU." })
-    .trim()
-    .min(1, "Enter a SKU.")
-    .max(64, "Use at most 64 characters."),
-  name: z
-    .string({ error: "Enter a name." })
-    .trim()
-    .min(1, "Enter a name.")
-    .max(200, "Use at most 200 characters."),
-  category: z
-    .string({ error: "Enter a Category." })
-    .trim()
-    .min(1, "Enter a Category.")
-    .max(80, "Use at most 80 characters."),
-  costPrice: moneyField,
-  salePrice: moneyField,
-  reorderPoint: z
-    .number({ error: "Enter a Reorder Point." })
-    .int("Enter a whole number.")
-    .min(0, "Enter 0 or more.")
-    .max(1_000_000, "That number is too large."),
-});
 
 const listQuery = z.object({
   search: z.string().trim().max(200).optional(),
@@ -82,7 +58,7 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
   /** Creates a Product with nothing on hand. */
   router.post("/", requireAdmin, async (req, res) => {
     const businessId = actorOf(res).business.id;
-    const input = await withExistingCategory(businessId, parseBody(productBody, req.body));
+    const input = await withExistingCategory(businessId, parseBody(productFields, req.body));
     const now = clock.now();
     const [row] = await db
       .insert(product)
@@ -105,7 +81,7 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
   /** Replaces a Product's details. The SKU can change: history belongs to the Product. */
   router.patch<{ productId: string }>("/:productId", requireAdmin, async (req, res) => {
     const businessId = actorOf(res).business.id;
-    const input = await withExistingCategory(businessId, parseBody(productBody, req.body));
+    const input = await withExistingCategory(businessId, parseBody(productFields, req.body));
     const [row] = await db
       .update(product)
       .set({ ...input, updatedAt: clock.now() })

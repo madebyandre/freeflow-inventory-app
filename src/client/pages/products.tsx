@@ -32,9 +32,12 @@ export function ProductsPage() {
           <p className="text-muted-foreground">Everything your Business stocks, with what's on hand now.</p>
         </div>
         {isAdmin && !empty && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
               <Link to="/products/archived">Archived Products</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/products/import">Import CSV</Link>
             </Button>
             <Button asChild>
               <Link to="/products/new">Add Product</Link>
@@ -126,6 +129,12 @@ function EmptyCatalogue({ isAdmin }: { isAdmin: boolean }) {
           <Button asChild>
             <Link to="/products/new">Add a Product</Link>
           </Button>
+          <p className="text-sm text-muted-foreground">
+            Have them in a spreadsheet?{" "}
+            <Link to="/products/import" className="font-medium text-foreground underline underline-offset-4">
+              Import them from a CSV
+            </Link>
+          </p>
         </>
       ) : (
         <p className="max-w-prose text-muted-foreground">An Admin of your Business adds Products. Check back soon.</p>

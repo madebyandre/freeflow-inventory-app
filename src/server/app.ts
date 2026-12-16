@@ -3,6 +3,7 @@ import { accountsRouter } from "./accounts/routes.js";
 import { settingsRouter } from "./accounts/settings-routes.js";
 import { usersRouter } from "./accounts/users-routes.js";
 import { createAuth } from "./auth.js";
+import { importRouter } from "./catalogue/import-routes.js";
 import { productsRouter } from "./catalogue/products-routes.js";
 import type { AppDependencies } from "./dependencies.js";
 import { apiNotFound, errorHandler } from "./errors.js";
@@ -28,6 +29,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use("/api/movements", historyRouter(deps, auth));
   app.use("/api/products/:productId/movements", movementsRouter(deps, auth));
   app.use("/api/products", productsRouter(deps, auth));
+  app.use("/api/imports", importRouter(deps, auth));
   app.use("/api/dashboard", dashboardRouter(deps, auth));
   app.use("/api", apiNotFound);
   app.use(errorHandler);

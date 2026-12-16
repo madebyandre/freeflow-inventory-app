@@ -17,7 +17,7 @@ import { product, stockMovement, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
-import { csvRow, plainAmount, safeText } from "./csv.js";
+import { csvRow, plainAmount, safeText } from "../csv.js";
 
 const pageSize = 50;
 const exportBatchSize = 500;
