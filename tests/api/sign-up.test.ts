@@ -28,6 +28,7 @@ describe("sign up", () => {
         name: "Corner Coffee",
         currency: "EUR",
         deadStockWindowDays: 30,
+        isDemo: false,
       },
     });
   });

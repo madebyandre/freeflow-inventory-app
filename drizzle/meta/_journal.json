@@ -50,6 +50,13 @@
       "when": 1797323718600,
       "tag": "0006_archive_products",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797502805328,
+      "tag": "0007_demo_business",
+      "breakpoints": true
     }
   ]
 }

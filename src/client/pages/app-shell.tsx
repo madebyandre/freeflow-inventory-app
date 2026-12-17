@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLoaderData, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLoaderData, useNavigate } from "react-router";
 import { api, type Me } from "@/api";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,17 @@ export function AppShell() {
           </ul>
         </nav>
       </header>
+      {me.business.isDemo && (
+        <aside aria-label="Demo" className="border-b bg-muted">
+          <p className="mx-auto max-w-5xl px-4 py-2 text-sm">
+            You're in a demo with made-up data, deleted after a day.{" "}
+            <Link to="/sign-up" className="font-medium underline underline-offset-4">
+              Sign up
+            </Link>{" "}
+            to track your own stock.
+          </p>
+        </aside>
+      )}
       <main className="mx-auto max-w-5xl px-4 py-8">
         <Outlet />
       </main>

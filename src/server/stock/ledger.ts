@@ -2,6 +2,9 @@
  * The Stock Ledger: the only code that writes Stock Movements and On-hand
  * Quantity. It changes both in the caller's transaction, so On-hand Quantity
  * always equals the sum of a Product's Movements (ADR-0001).
+ *
+ * It only records Movements as of now. The one exception to "only code that
+ * writes" is demo/seed.ts, which makes up a Demo Business's past.
  */
 import { eq, type SQL, sql } from "drizzle-orm";
 import type { AdjustmentDirection, AdjustmentReason } from "../../shared/stock-movement.js";

@@ -10,6 +10,7 @@ import { marginPeriodFromUrl, marginQueryString } from "@/lib/margin-period";
 import { ArchivedProductsPage } from "@/pages/archived-products";
 import { AppShell } from "@/pages/app-shell";
 import { ChangePasswordPage } from "@/pages/change-password";
+import { DemoRefusedPage, DemoStartingPage } from "@/pages/demo";
 import { type HomeData, HomePage } from "@/pages/home";
 import { type HistoryData, HistoryPage } from "@/pages/history";
 import { ImportProductsPage } from "@/pages/import-products";
@@ -42,12 +43,28 @@ async function requireMe(): Promise<Me> {
   return me;
 }
 
-/** Signed-out pages skip straight to the app when already signed in. */
+/**
+ * Signed-out pages skip straight to the app when already signed in. A demo
+ * visitor stays, so they can sign up or log in to a Business of their own.
+ */
 async function redirectIfSignedIn(): Promise<null> {
+  let me: Me;
   try {
-    await api<Me>("/me");
+    me = await api<Me>("/me");
   } catch {
     return null;
+  }
+  if (me.business.isDemo) return null;
+  throw redirect("/");
+}
+
+/** "Try the demo": opens the app in a new Demo Business, or as whoever is already signed in. */
+async function startDemo(): Promise<never> {
+  try {
+    await api<Me>("/me");
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
+    await api("/demo", { method: "POST" });
   }
   throw redirect("/");
 }
@@ -152,6 +169,12 @@ export const router = createBrowserRouter(
   [
     { path: "/log-in", loader: redirectIfSignedIn, element: <LogInPage /> },
     { path: "/sign-up", loader: redirectIfSignedIn, element: <SignUpPage /> },
+    {
+      path: "/demo",
+      loader: startDemo,
+      HydrateFallback: DemoStartingPage,
+      errorElement: <DemoRefusedPage />,
+    },
     { path: "/change-password", loader: loadMe, element: <ChangePasswordPage /> },
     {
       id: "signed-in",

@@ -79,6 +79,7 @@ async function findActor(auth: Auth, db: Database, req: Request): Promise<Actor 
       name: ownBusiness.name,
       currency: ownBusiness.currency,
       deadStockWindowDays: ownBusiness.deadStockWindowDays,
+      isDemo: ownBusiness.isDemo,
     },
   };
 }

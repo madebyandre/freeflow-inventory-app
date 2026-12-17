@@ -14,6 +14,8 @@ export const business = pgTable("business", {
   /** ISO 4217 code, chosen at sign-up and never changed. */
   currency: text("currency").notNull(),
   deadStockWindowDays: integer("dead_stock_window_days").notNull().default(30),
+  /** A Demo Business (see GLOSSARY.md): throwaway, and deleted a day after it's created. */
+  isDemo: boolean("is_demo").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
 
@@ -98,6 +100,20 @@ export const failedLogIn = pgTable(
     attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("failed_log_in_email_attempted_at_idx").on(table.email, table.attemptedAt)],
+);
+
+/**
+ * Recent demo starts, used to limit how often one visitor can start a demo.
+ * The IP address is only stored hashed.
+ */
+export const demoStart = pgTable(
+  "demo_start",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ipHash: text("ip_hash").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("demo_start_ip_hash_started_at_idx").on(table.ipHash, table.startedAt)],
 );
 
 // ---------------------------------------------------------------------------

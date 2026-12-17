@@ -23,6 +23,8 @@ export interface Actor {
     /** ISO 4217 code, e.g. "EUR". */
     currency: string;
     deadStockWindowDays: number;
+    /** A Demo Business: the app says so and offers sign-up. */
+    isDemo: boolean;
   };
 }
 
