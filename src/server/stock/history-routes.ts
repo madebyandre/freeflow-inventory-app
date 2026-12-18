@@ -29,7 +29,7 @@ const filterFields = {
   to: isoDay.optional(),
   productId: z.uuid({ error: "Choose a Product." }).optional(),
   type: z.enum(stockMovementTypes, { error: "Choose In, Out or Adjustment." }).optional(),
-  userId: z.string().min(1).max(200).optional(),
+  userId: z.string().min(1, "Choose a User.").max(200, "Choose a User.").optional(),
   reason: z.enum(adjustmentReasons, { error: "Choose an Adjustment Reason." }).optional(),
 };
 
@@ -41,7 +41,7 @@ const rangeIsOrdered = {
 const filters = z.object(filterFields).refine(rangeIsOrdered.check, rangeIsOrdered.issue);
 
 const pageQuery = z
-  .object({ ...filterFields, cursor: z.string().max(200).optional() })
+  .object({ ...filterFields, cursor: z.string().max(200, "That page isn't valid. Reload the history.").optional() })
   .refine(rangeIsOrdered.check, rangeIsOrdered.issue);
 
 type Filters = z.infer<typeof filters>;

@@ -1,5 +1,6 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
+import { signUpBusiness } from "./support/businesses.js";
 import { buildTestApp } from "./support/test-app.js";
 
 describe("API errors", () => {
@@ -38,5 +39,23 @@ describe("API errors", () => {
     expect(response.body).toEqual({
       error: { code: "internal_error", message: expect.any(String) },
     });
+  });
+
+  it("words every bad filter in a link as a message a person can act on", async () => {
+    const { app } = buildTestApp();
+    const { admin } = await signUpBusiness(app);
+
+    const checks: [string, string, string][] = [
+      ["/api/movements?userId=", "userId", "Choose a User."],
+      ["/api/movements?cursor=" + "x".repeat(201), "cursor", "That page isn't valid. Reload the history."],
+      ["/api/products?search=" + "x".repeat(201), "search", "Search for 200 characters or fewer."],
+      ["/api/products?category=" + "x".repeat(81), "category", "Use a Category of 80 characters or fewer."],
+      ["/api/products?archived=maybe", "archived", "Choose whether to list Archived Products."],
+    ];
+    for (const [url, field, message] of checks) {
+      const response = await admin.get(url);
+      expect(response.status, url.slice(0, 40)).toBe(400);
+      expect(response.body.error.fields, url.slice(0, 40)).toEqual({ [field]: message });
+    }
   });
 });

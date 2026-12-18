@@ -1,16 +1,57 @@
 # Freeflow
 
-Freeflow is a stock manager for small businesses. It shows what's about to run out, what isn't selling, and how much cash is tied up in stock.
+**Stock is cash that can't move.** Freeflow is a stock manager for small businesses that answers three questions a spreadsheet can't answer quickly:
 
-> Work in progress. The domain language is in [GLOSSARY.md](GLOSSARY.md) and the architecture decisions are in [docs/adr/](docs/adr/).
+1. **What am I about to run out of?** Low Stock, Out of Stock first.
+2. **What isn't selling?** Dead Stock, with the most cash tied up first.
+3. **How much money is sitting on my shelves, and which Products earn the most?** Stock Value, and top sellers ranked by Margin rather than by units.
 
-## Stack
+**[Try the live demo](https://freeflow-inventory-app.vercel.app/app/demo)**: no sign-up. Every visitor gets their own Business with 31 Products and six months of Stock Movements. It's deleted after 24 hours.
 
-- **API:** Express 5 + TypeScript. On Vercel it runs as one Function under `/api`.
-- **App:** React 19 + Vite at `/app`, styled with Tailwind 4 and shadcn/ui.
-- **Landing page:** static files in `landing/`, served at `/`.
-- **Database:** Postgres through Drizzle. It runs in Docker locally and on Neon in production.
-- **Tests:** Vitest + Supertest against a real Postgres, and Playwright for browser journeys.
+![The dashboard: Stock Value, Low Stock, Dead Stock and Margin](docs/screenshots/dashboard.png)
+
+<p>
+  <img src="docs/screenshots/dashboard-phone.png" alt="The dashboard on a phone" width="260" />
+  <img src="docs/screenshots/record-phone.png" alt="Recording an Out on a phone" width="260" />
+</p>
+
+## What it does
+
+- **Record every change to stock** as a permanent Stock Movement: an **In** (bought, at its Unit Cost), an **Out** (sold, at its Unit Sale Price) or an **Adjustment** (with a reason). Movements can never be edited or deleted. A mistake is fixed with another Movement, so the history is a trustworthy audit trail.
+- **See cash, not just counts.** Stock Value, Low Stock, Dead Stock (with a per-Business window) and Margin per Product over 7, 30, 90 days or a custom range. Each Out stores the Cost Price at the time of the sale, so past Margin never changes when prices do.
+- **Admins and Staff.** Admins manage Products, Users and settings. Staff record Movements. The server enforces this on every endpoint, and a Business can never see another Business's data.
+- **Import and export.** Import Products from a CSV with a preview first (create, update or error per row, applied all or nothing), and export the filtered Movement history as a CSV.
+- **Phone first and accessible.** Every page is checked with axe and fits a 375 px screen.
+
+The words used in the code and the interface are defined in [GLOSSARY.md](GLOSSARY.md). The decisions behind the design are in [docs/adr/](docs/adr/):
+
+- [0001 Stock Movements are an immutable ledger](docs/adr/0001-stock-movements-are-an-immutable-ledger.md)
+- [0002 Stock Value uses the current Cost Price](docs/adr/0002-stock-value-uses-current-cost-price.md)
+- [0003 Postgres, not MongoDB](docs/adr/0003-postgres-not-mongodb.md)
+- [0004 Freeflow owns the Business model, Better Auth only handles passwords and sessions](docs/adr/0004-own-business-model-not-better-auth-organizations.md)
+
+## Architecture
+
+```
+Browser ──► Vercel CDN ──► /            landing page (static, landing/)
+                       └─► /app/*       React 19 + Vite single-page app, Tailwind 4 + shadcn/ui
+         └► /api/*  ──►  one Vercel Function running Express 5
+                              ├─ Better Auth (server API only): password hashing and sessions
+                              ├─ Stock Ledger: the only code that writes Movements and On-hand Quantity
+                              ├─ Insights: Stock Value, Low Stock, Dead Stock, Margin
+                              └─ Drizzle ──► Postgres on Neon
+```
+
+- **One domain, no CORS.** The API and the app share an origin, so the session cookie just works.
+- **The Stock Ledger is the deep module.** Recording a Movement locks the Product row, checks that On-hand Quantity stays at or above zero, appends the Movement and updates the stored quantity in one transaction. Two Users selling the last unit at the same moment can't both succeed.
+- **Everything that depends on time uses an injected clock.** The app is built by a factory that receives its database and a clock, so tests move time to check Dead Stock, Margin periods, demo expiry and rate limits.
+- **Money is stored as whole numbers** in the currency's smallest unit, never as floating point.
+- **Free to run.** Vercel Hobby and Neon's free plan, no card. The demo caps (24-hour lifetime, 3 starts per IP address per hour, 100 live demos) keep it inside Neon's free storage, and are counted in Postgres because serverless instances share no memory.
+
+## Testing
+
+- **The HTTP API** is the main test seam: Vitest + Supertest against a real Postgres, with a controllable clock. Tests behave like a client, so refactoring the inside never breaks them. They cover the ledger rules, a concurrency test for the last unit, every Insights figure including its boundaries, permissions, Business isolation, CSV import and the demo limits.
+- **Browser journeys** with Playwright, on a desktop and a phone profile, including an axe accessibility check of every page.
 
 ## Running it locally
 
@@ -24,11 +65,11 @@ npm run db:migrate        # apply migrations to the dev database
 npm run dev               # http://localhost:3000: landing at /, app at /app, API at /api
 ```
 
-## Tests
+## Running the tests
 
 ```bash
 npm test                  # API tests; they recreate the freeflow_test database on every run
-npm run test:e2e          # Playwright journeys against a production build (desktop and phone)
+npm run test:e2e          # Playwright journeys and accessibility checks against a production build (desktop and phone)
 npm run typecheck
 ```
 

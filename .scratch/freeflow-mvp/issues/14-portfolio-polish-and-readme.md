@@ -4,13 +4,13 @@
 
 **Blocked by:** 10, 11, 12, 13
 
-**Status:** ready-for-agent
+**Status:** in progress: code done, waiting for the user's production check
 
 **Human step: stop and ask the user.** The user checks the production deploy on their Vercel account after pushing. The agent doesn't push.
 
-- [ ] Every page passes an automated accessibility check (for example axe through Playwright) with no serious violations
-- [ ] Every page is usable at a 375 px wide viewport
-- [ ] Every API error shown in the interface has a specific, human-readable message
-- [ ] The README covers the pitch, the live demo link, screenshots, the architecture, testing, local setup and links to the glossary and ADRs
-- [ ] All Vitest/Supertest tests and Playwright journeys pass
+- [x] Every page passes an automated accessibility check (for example axe through Playwright) with no serious violations
+- [x] Every page is usable at a 375 px wide viewport
+- [x] Every API error shown in the interface has a specific, human-readable message
+- [x] The README covers the pitch, the live demo link, screenshots, the architecture, testing, local setup and links to the glossary and ADRs
+- [x] All Vitest/Supertest tests and Playwright journeys pass
 - [ ] On the production URL: the landing page, sign-up, Try the demo and the dashboard all work, and the free-plan limits (Vercel Hobby, Neon free) aren't exceeded

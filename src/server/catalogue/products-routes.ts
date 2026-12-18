@@ -13,10 +13,10 @@ import { productFields } from "./product-fields.js";
 import { ofBusiness, productNotFound } from "./product-lookup.js";
 
 const listQuery = z.object({
-  search: z.string().trim().max(200).optional(),
-  category: z.string().trim().max(80).optional(),
+  search: z.string().trim().max(200, "Search for 200 characters or fewer.").optional(),
+  category: z.string().trim().max(80, "Use a Category of 80 characters or fewer.").optional(),
   /** `true` lists the Archived Products instead of the ones in use. */
-  archived: z.enum(["true"]).optional(),
+  archived: z.enum(["true"], { error: "Choose whether to list Archived Products." }).optional(),
 });
 
 /** The Business's catalogue: everything under /api/products. */
