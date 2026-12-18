@@ -26,7 +26,7 @@ export function demoRouter({ db, clock, auth: { secret } }: AppDependencies, aut
       await claimDemoStart(tx, { ipAddress: req.ip ?? "unknown", secret, now });
       const [created] = await tx
         .insert(business)
-        .values({ name: "Harbour Coffee Supplies", currency: "EUR", isDemo: true, createdAt: now })
+        .values({ name: "Harbour Coffee Supplies", currency: "USD", isDemo: true, createdAt: now })
         .returning({ id: business.id });
       const admin = await insertUserWithPassword(tx, {
         businessId: created!.id,

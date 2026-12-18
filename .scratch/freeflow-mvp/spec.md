@@ -37,7 +37,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
 6. As a demo visitor, I want a clear "Demo is busy, try again later" message when the demo limits are reached, so that I understand why I can't start one.
 7. As a demo visitor, I want a visible indicator that I'm in a demo, with a link to sign up, so that I know the data is temporary.
 8. As a business owner, I want to sign up with my Business name, currency, email and password, so that I get my own Business with me as its Admin.
-9. As a business owner, I want my Business's currency set once at sign-up, so that every price and total is shown consistently.
+9. As a business owner, I want my Business's currency to start as US dollars and to change it in Settings, so that every price and total is shown in the currency I use. Changing it relabels amounts without converting them, and only currencies with the same number of decimals are offered, so no amount changes size.
 10. As a User, I want to log in and log out, so that only people I trust can see and change my stock.
 11. As a User, I want to stay logged in between visits on the same device, so that I don't have to sign in every time.
 
@@ -151,7 +151,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
 
 ### Modules
 
-- **Accounts**: Business, Users, roles, settings (Dead Stock Window; the currency can't be changed after sign-up). Everything sits on top of Better Auth.
+- **Accounts**: Business, Users, roles, settings (Dead Stock Window and currency; the currency defaults to USD and can be changed to one with the same number of decimals). Everything sits on top of Better Auth.
 - **Catalogue**: creating, editing, archiving and un-archiving Products; SKU unique within a Business; Category suggestions (distinct Categories in use). Archiving checks that On-hand Quantity is 0.
 - **Stock Ledger**: the deep module at the heart of the app. Its main operation, *record a Movement*, takes the Business, the User, the Product, the type, a positive whole-number quantity, and depending on type a Unit Cost (In), a Unit Sale Price (Out) or a direction plus Adjustment Reason (Adjustment), plus an optional note. In one transaction it:
   - locks the Product row,
@@ -244,7 +244,7 @@ Errors use one consistent JSON shape with a machine-readable code and a human me
 - Backdating Movements, editing or deleting Movements, and Movements that cover several Products or whole baskets and receipts.
 - Any email: invitations, verification, password reset by email, Low Stock alerts by email.
 - Users belonging to several Businesses, custom roles, or permissions finer than Admin/Staff.
-- Changing a Business's currency after sign-up, and supporting several currencies.
+- Converting amounts between currencies, changing to a currency with a different number of decimals, and supporting several currencies at once.
 - Product images, variants (size or colour), bundles.
 - Reports beyond the dashboard and the history export, such as shrinkage by Adjustment Reason or charts over time.
 - Docker-based deployment and paid hosting tiers.

@@ -9,20 +9,14 @@ import type { AppDependencies } from "../dependencies.js";
 import { isUniqueViolation } from "../db/errors.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
-import { emailField, passwordField } from "./fields.js";
+import { currencyField, emailField, passwordField } from "./fields.js";
 import { logInLimit } from "./log-in-limit.js";
 import { emailTaken, endSessions, insertUserWithPassword } from "./user-records.js";
 import { actorOf, forwardCookies, requireSignedIn } from "./session.js";
 
-const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));
-
 const signUpBody = z.object({
   businessName: z.string({ error: "Enter your Business's name." }).trim().min(1, "Enter your Business's name.").max(120),
-  currency: z
-    .string({ error: "Choose a valid currency." })
-    .trim()
-    .toUpperCase()
-    .refine((code) => supportedCurrencies.has(code), "Choose a valid currency."),
+  currency: currencyField,
   name: z.string({ error: "Enter your name." }).trim().min(1, "Enter your name.").max(120),
   email: emailField,
   password: passwordField,

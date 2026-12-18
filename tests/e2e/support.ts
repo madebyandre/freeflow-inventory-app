@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 export async function signUp(page: Page, email: string, businessName: string) {
   await page.goto("/app/sign-up");
   await page.getByLabel("Business name").fill(businessName);
+  await page.getByLabel("Currency").selectOption("EUR");
   await page.getByLabel("Your name").fill("Grace Turner");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct horse battery");

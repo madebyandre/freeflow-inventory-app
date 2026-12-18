@@ -6,12 +6,13 @@ import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { NativeSelect } from "@/components/native-select";
 import { Button } from "@/components/ui/button";
+import { currencyOptions, defaultCurrency } from "@/lib/currencies";
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { Label } from "@/components/ui/label";
 
 export function SignUpPage() {
   const navigate = useNavigate();
-  const currencies = useCurrencies();
+  const currencies = useMemo(() => currencyOptions(), []);
   const { onSubmit, submitting, fieldErrors, formError, errorRef } = useFormSubmit(async (form) => {
     await api("/sign-up", {
       method: "POST",
@@ -53,7 +54,7 @@ export function SignUpPage() {
           <NativeSelect
             id="currency"
             name="currency"
-            defaultValue="EUR"
+            defaultValue={defaultCurrency}
             aria-describedby="currency-hint"
             aria-invalid={fieldErrors.currency ? true : undefined}
           >
@@ -64,7 +65,7 @@ export function SignUpPage() {
             ))}
           </NativeSelect>
           <p id="currency-hint" className="text-sm text-muted-foreground">
-            All prices use this currency. It can't be changed later.
+            All prices use this currency. You can change it later in Settings.
           </p>
           {fieldErrors.currency && <p className="text-sm text-destructive">{fieldErrors.currency}</p>}
         </div>
@@ -93,13 +94,4 @@ export function SignUpPage() {
       </form>
     </AuthLayout>
   );
-}
-
-function useCurrencies() {
-  return useMemo(() => {
-    const names = new Intl.DisplayNames(["en"], { type: "currency" });
-    return Intl.supportedValuesOf("currency")
-      .map((code) => ({ code, label: `${code} — ${names.of(code) ?? code}` }))
-      .sort((a, b) => a.code.localeCompare(b.code));
-  }, []);
 }

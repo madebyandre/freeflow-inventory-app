@@ -49,7 +49,7 @@ describe("starting a demo", () => {
 
     expect(me.status).toBe(200);
     expect(me.body.user).toMatchObject({ role: "admin", mustChangePassword: false });
-    expect(me.body.business).toMatchObject({ isDemo: true, currency: "EUR", deadStockWindowDays: 30 });
+    expect(me.body.business).toMatchObject({ isDemo: true, currency: "USD", deadStockWindowDays: 30 });
   });
 
   it("fills the dashboard with Low Stock, Dead Stock and at least one negative Margin", async () => {

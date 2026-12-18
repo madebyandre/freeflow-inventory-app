@@ -45,7 +45,7 @@ Browser ──► Vercel CDN ──► /            landing page (static, landin
 - **One domain, no CORS.** The API and the app share an origin, so the session cookie just works.
 - **The Stock Ledger is the deep module.** Recording a Movement locks the Product row, checks that On-hand Quantity stays at or above zero, appends the Movement and updates the stored quantity in one transaction. Two Users selling the last unit at the same moment can't both succeed.
 - **Everything that depends on time uses an injected clock.** The app is built by a factory that receives its database and a clock, so tests move time to check Dead Stock, Margin periods, demo expiry and rate limits.
-- **Money is stored as whole numbers** in the currency's smallest unit, never as floating point.
+- **Money is stored as whole numbers** in the currency's smallest unit, never as floating point. A Business starts in US dollars, and an Admin can switch currency in Settings. Amounts are relabelled, not converted, so only currencies with the same number of decimals are offered.
 - **Free to run.** Vercel Hobby and Neon's free plan, no card. The demo caps (24-hour lifetime, 3 starts per IP address per hour, 100 live demos) keep it inside Neon's free storage, and are counted in Postgres because serverless instances share no memory.
 
 ## Testing

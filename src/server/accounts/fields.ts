@@ -17,3 +17,12 @@ export const personNameField = z
   .trim()
   .min(1, "Enter a name.")
   .max(120, "Use at most 120 characters.");
+
+const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));
+
+/** An ISO 4217 code such as "USD", in any letter case. */
+export const currencyField = z
+  .string({ error: "Choose a valid currency." })
+  .trim()
+  .toUpperCase()
+  .refine((code) => supportedCurrencies.has(code), "Choose a valid currency.");
