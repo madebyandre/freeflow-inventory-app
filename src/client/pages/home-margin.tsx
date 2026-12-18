@@ -43,28 +43,61 @@ export function Margin({ report, period, currency }: { report: MarginReport; per
             No Outs in {described}, so nothing has earned Margin yet.
           </p>
         ) : (
-          <ol aria-label="Top sellers by Margin" className="divide-y rounded-lg border">
-            {report.products.map((item, index) => (
-              <li key={item.id}>
-                <Link
-                  to={`/products/${item.id}`}
-                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 p-4 outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <span className="w-6 text-right text-sm text-muted-foreground tabular-nums">{index + 1}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{item.name}</span>
-                    <span className="block text-sm text-muted-foreground tabular-nums">
-                      {item.sku} · {item.unitsSold} sold · {formatMoney(item.revenue, currency)} in sales
-                    </span>
-                  </span>
-                  <MarginAmount item={item} currency={currency} />
-                </Link>
-              </li>
-            ))}
-          </ol>
+          <TopSellers key={marginQueryString(period)} products={report.products} currency={currency} />
         )}
       </div>
     </section>
+  );
+}
+
+/** How many top sellers show before "Show all", so the dashboard stays short. */
+const topSellersShown = 10;
+
+/** The ranked Products, the first few until the visitor asks for all of them. */
+function TopSellers({ products, currency }: { products: MarginItem[]; currency: string }) {
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? products : products.slice(0, topSellersShown);
+  // Losing money ranks last, so the short list says when it's hiding some.
+  const hiddenLosses = showAll ? 0 : products.slice(topSellersShown).filter((item) => item.margin < 0).length;
+
+  return (
+    <>
+      <ol aria-label="Top sellers by Margin" className="divide-y rounded-lg border">
+        {shown.map((item, index) => (
+          <li key={item.id}>
+            <Link
+              to={`/products/${item.id}`}
+              className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 p-4 outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <span className="w-6 text-right text-sm text-muted-foreground tabular-nums">{index + 1}</span>
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{item.name}</span>
+                <span className="block text-sm text-muted-foreground tabular-nums">
+                  {item.sku} · {item.unitsSold} sold · {formatMoney(item.revenue, currency)} in sales
+                </span>
+              </span>
+              <MarginAmount item={item} currency={currency} />
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {hiddenLosses > 0 && (
+        <p className="text-sm text-destructive">
+          {hiddenLosses} more {hiddenLosses === 1 ? "Product" : "Products"} sold below cost
+        </p>
+      )}
+      {products.length > topSellersShown && (
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={showAll}
+          className="justify-self-start"
+          onClick={() => setShowAll((all) => !all)}
+        >
+          {showAll ? "Show the top 10" : `Show all ${products.length} Products`}
+        </Button>
+      )}
+    </>
   );
 }
 

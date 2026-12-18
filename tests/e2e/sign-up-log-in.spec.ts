@@ -7,7 +7,7 @@ test("a business owner signs up, logs out and logs back in", async ({ page }) =>
   const businessName = `Corner Coffee ${id}`;
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Sign up" }).click();
+  await page.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Sign up" }).click();
 
   await page.getByLabel("Business name").fill(businessName);
   await page.getByLabel("Currency").selectOption("EUR");
