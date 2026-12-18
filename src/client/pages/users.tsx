@@ -168,7 +168,7 @@ function ResetPasswordForm({ user, onDone }: { user: BusinessUser; onDone: () =>
         hint="Tell them in person. They'll choose their own at next log-in."
         error={fieldErrors.temporaryPassword}
       />
-      <Button type="submit" size="sm" disabled={submitting}>
+      <Button type="submit" size="sm" loading={submitting}>
         {submitting ? "Saving…" : "Set temporary password"}
       </Button>
     </form>
@@ -223,7 +223,7 @@ function AddStaffCard({ onAdded }: { onAdded: () => Promise<void> }) {
             error={fieldErrors.temporaryPassword}
           />
           <div className="sm:col-span-3">
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" loading={submitting}>
               {submitting ? "Adding…" : "Add Staff"}
             </Button>
           </div>

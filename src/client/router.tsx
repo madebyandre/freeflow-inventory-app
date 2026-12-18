@@ -21,6 +21,7 @@ import { ProductFormPage, type ProductFormData } from "@/pages/product-form";
 import { ProductsPage, type ProductsData } from "@/pages/products";
 import { RecordChooseProductPage } from "@/pages/record-choose-product";
 import { RecordMovementPage } from "@/pages/record-movement";
+import { RootLayout, LoadingApp } from "@/pages/root-layout";
 import { RouteErrorPage } from "@/pages/route-error";
 import { SettingsPage } from "@/pages/settings";
 import { SignUpPage } from "@/pages/sign-up";
@@ -41,21 +42,6 @@ async function requireMe(): Promise<Me> {
   const me = await loadMe();
   if (me.user.mustChangePassword) throw redirect("/change-password");
   return me;
-}
-
-/**
- * Signed-out pages skip straight to the app when already signed in. A demo
- * visitor stays, so they can sign up or log in to a Business of their own.
- */
-async function redirectIfSignedIn(): Promise<null> {
-  let me: Me;
-  try {
-    me = await api<Me>("/me");
-  } catch {
-    return null;
-  }
-  if (me.business.isDemo) return null;
-  throw redirect("/");
 }
 
 /** "Try the demo": opens the app in a new Demo Business, or as whoever is already signed in. */
@@ -167,41 +153,47 @@ async function loadProductForm(args: LoaderFunctionArgs): Promise<ProductFormDat
 
 export const router = createBrowserRouter(
   [
-    { path: "/log-in", loader: redirectIfSignedIn, element: <LogInPage /> },
-    { path: "/sign-up", loader: redirectIfSignedIn, element: <SignUpPage /> },
     {
-      path: "/demo",
-      loader: startDemo,
-      HydrateFallback: DemoStartingPage,
-      errorElement: <DemoRefusedPage />,
-    },
-    { path: "/change-password", loader: loadMe, element: <ChangePasswordPage /> },
-    {
-      id: "signed-in",
-      path: "/",
-      loader: requireMe,
-      element: <AppShell />,
+      element: <RootLayout />,
+      HydrateFallback: LoadingApp,
       children: [
+        { path: "/log-in", element: <LogInPage /> },
+        { path: "/sign-up", element: <SignUpPage /> },
         {
-          errorElement: <RouteErrorPage />,
+          path: "/demo",
+          loader: startDemo,
+          HydrateFallback: DemoStartingPage,
+          errorElement: <DemoRefusedPage />,
+        },
+        { path: "/change-password", loader: loadMe, element: <ChangePasswordPage /> },
+        {
+          id: "signed-in",
+          path: "/",
+          loader: requireMe,
+          element: <AppShell />,
           children: [
-            { index: true, loader: loadDashboard, element: <HomePage /> },
-            { path: "history", loader: loadHistory, element: <HistoryPage /> },
-            { path: "products", loader: loadProducts, element: <ProductsPage /> },
-            { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
-            { path: "products/archived", loader: loadArchivedProducts, element: <ArchivedProductsPage /> },
-            { path: "products/import", loader: requireAdminPage, element: <ImportProductsPage /> },
-            { path: "products/:productId", loader: loadProductDetail, element: <ProductDetailPage /> },
-            { path: "products/:productId/record", loader: loadProductToRecord, element: <RecordMovementPage /> },
-            { path: "record", loader: loadProductSearch, element: <RecordChooseProductPage /> },
-            { path: "products/:productId/edit", loader: loadProductForm, element: <ProductFormPage /> },
-            { path: "users", loader: loadUsers, element: <UsersPage /> },
-            { path: "settings", loader: loadSettings, element: <SettingsPage /> },
+            {
+              errorElement: <RouteErrorPage />,
+              children: [
+                { index: true, loader: loadDashboard, element: <HomePage /> },
+                { path: "history", loader: loadHistory, element: <HistoryPage /> },
+                { path: "products", loader: loadProducts, element: <ProductsPage /> },
+                { path: "products/new", loader: loadProductForm, element: <ProductFormPage /> },
+                { path: "products/archived", loader: loadArchivedProducts, element: <ArchivedProductsPage /> },
+                { path: "products/import", loader: requireAdminPage, element: <ImportProductsPage /> },
+                { path: "products/:productId", loader: loadProductDetail, element: <ProductDetailPage /> },
+                { path: "products/:productId/record", loader: loadProductToRecord, element: <RecordMovementPage /> },
+                { path: "record", loader: loadProductSearch, element: <RecordChooseProductPage /> },
+                { path: "products/:productId/edit", loader: loadProductForm, element: <ProductFormPage /> },
+                { path: "users", loader: loadUsers, element: <UsersPage /> },
+                { path: "settings", loader: loadSettings, element: <SettingsPage /> },
+              ],
+            },
           ],
         },
+        { path: "*", element: <NotFoundPage /> },
       ],
     },
-    { path: "*", element: <NotFoundPage /> },
   ],
   { basename: "/app" },
 );

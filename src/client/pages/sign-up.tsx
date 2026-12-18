@@ -8,9 +8,11 @@ import { NativeSelect } from "@/components/native-select";
 import { Button } from "@/components/ui/button";
 import { currencyOptions, defaultCurrency } from "@/lib/currencies";
 import { useFormSubmit } from "@/hooks/use-form-submit";
+import { useRedirectIfSignedIn } from "@/hooks/use-redirect-if-signed-in";
 import { Label } from "@/components/ui/label";
 
 export function SignUpPage() {
+  useRedirectIfSignedIn();
   const navigate = useNavigate();
   const currencies = useMemo(() => currencyOptions(), []);
   const { onSubmit, submitting, fieldErrors, formError, errorRef } = useFormSubmit(async (form) => {
@@ -24,7 +26,7 @@ export function SignUpPage() {
         password: form.get("password"),
       },
     });
-    navigate("/", { replace: true });
+    await navigate("/", { replace: true });
   });
 
   return (
@@ -88,7 +90,7 @@ export function SignUpPage() {
           hint="At least 8 characters."
           error={fieldErrors.password}
         />
-        <Button type="submit" disabled={submitting} className="w-full">
+        <Button type="submit" loading={submitting} className="w-full">
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>

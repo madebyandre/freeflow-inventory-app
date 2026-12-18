@@ -49,7 +49,7 @@ export function ChangePasswordPage() {
           hint="At least 8 characters."
           error={fieldErrors.newPassword}
         />
-        <Button type="submit" disabled={submitting} className="w-full">
+        <Button type="submit" loading={submitting} className="w-full">
           {submitting ? "Saving…" : "Save new password"}
         </Button>
       </form>

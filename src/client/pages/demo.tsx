@@ -1,11 +1,13 @@
 import { Link, useRouteError } from "react-router";
 import { ApiError } from "@/api";
 import { AuthLayout } from "@/components/auth-layout";
+import { Spinner } from "@/components/ui/spinner";
 
 /** Shown while the Demo Business is being created. */
 export function DemoStartingPage() {
   return (
-    <p role="status" className="flex min-h-dvh items-center justify-center px-4 text-muted-foreground">
+    <p role="status" className="flex min-h-dvh items-center justify-center gap-3 px-4 text-muted-foreground">
+      <Spinner className="size-5" />
       Setting up your demo…
     </p>
   );

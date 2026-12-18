@@ -90,7 +90,7 @@ function ArchiveControl({ product }: { product: Product }) {
   return (
     <form onSubmit={onSubmit} className="grid justify-items-start gap-3">
       <FormError message={formError} ref={errorRef} />
-      <Button type="submit" variant="outline" disabled={submitting}>
+      <Button type="submit" variant="outline" loading={submitting}>
         {product.archived ? "Un-archive Product" : "Archive Product"}
       </Button>
     </form>

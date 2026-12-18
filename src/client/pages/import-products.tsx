@@ -89,7 +89,7 @@ export function ImportProductsPage() {
       <form className="grid max-w-xl justify-items-start gap-4" onSubmit={upload.onSubmit} noValidate>
         <FormError message={upload.formError} ref={upload.errorRef} />
         <FormField name="file" label="CSV file" type="file" accept=".csv,text/csv" onChange={forgetPreview} />
-        <Button type="submit" variant={checked ? "outline" : "default"} disabled={upload.submitting}>
+        <Button type="submit" variant={checked ? "outline" : "default"} loading={upload.submitting}>
           {upload.submitting ? "Checking…" : "Preview"}
         </Button>
       </form>
@@ -108,7 +108,7 @@ export function ImportProductsPage() {
           <form className="grid justify-items-start gap-4" onSubmit={save.onSubmit}>
             <FormError message={save.formError} ref={save.errorRef} />
             {importable > 0 && (
-              <Button type="submit" disabled={save.submitting}>
+              <Button type="submit" loading={save.submitting}>
                 {save.submitting ? "Importing…" : `Import ${importable} ${importable === 1 ? "Product" : "Products"}`}
               </Button>
             )}

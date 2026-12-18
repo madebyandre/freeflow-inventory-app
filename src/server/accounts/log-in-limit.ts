@@ -12,13 +12,18 @@ const windowMinutes = 15;
  */
 export function logInLimit(db: Database, clock: Clock) {
   return {
-    async isBlocked(email: string): Promise<boolean> {
+    /**
+     * Whether the email is blocked right now, and whether it has any recent
+     * mistakes at all (a clean log-in then has nothing to clear).
+     */
+    async check(email: string): Promise<{ blocked: boolean; hasFailures: boolean }> {
       const since = new Date(clock.now().getTime() - windowMinutes * 60 * 1000);
       const [row] = await db
         .select({ failures: count() })
         .from(failedLogIn)
         .where(and(eq(failedLogIn.email, email), gt(failedLogIn.attemptedAt, since)));
-      return (row?.failures ?? 0) >= maxFailures;
+      const failures = row?.failures ?? 0;
+      return { blocked: failures >= maxFailures, hasFailures: failures > 0 };
     },
 
     async recordFailure(email: string): Promise<void> {

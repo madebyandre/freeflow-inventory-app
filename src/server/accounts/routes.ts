@@ -92,7 +92,8 @@ export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
   /** Logs in with email and password. */
   router.post("/session", async (req, res) => {
     const input = parseBody(logInBody, req.body);
-    if (await limit.isBlocked(input.email)) {
+    const attempts = await limit.check(input.email);
+    if (attempts.blocked) {
       throw new AppError(
         429,
         "too_many_attempts",
@@ -108,7 +109,8 @@ export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
       }
       throw error;
     }
-    await limit.clear(input.email);
+    // Only worth a database call when there is something to forget.
+    if (attempts.hasFailures) await limit.clear(input.email);
     res.status(204).end();
   });
 

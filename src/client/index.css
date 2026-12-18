@@ -78,3 +78,21 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* The sliding part of the page-loading bar. Still, not sliding, for people who prefer reduced motion. */
+@keyframes navigation-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+.navigation-progress-bar {
+  animation: navigation-progress 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

@@ -5,15 +5,17 @@ import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { useFormSubmit } from "@/hooks/use-form-submit";
+import { useRedirectIfSignedIn } from "@/hooks/use-redirect-if-signed-in";
 
 export function LogInPage() {
+  useRedirectIfSignedIn();
   const navigate = useNavigate();
   const { onSubmit, submitting, fieldErrors, formError, errorRef } = useFormSubmit(async (form) => {
     await api("/session", {
       method: "POST",
       body: { email: form.get("email"), password: form.get("password") },
     });
-    navigate("/", { replace: true });
+    await navigate("/", { replace: true });
   });
 
   return (
@@ -47,7 +49,7 @@ export function LogInPage() {
           required
           error={fieldErrors.password}
         />
-        <Button type="submit" disabled={submitting} className="w-full">
+        <Button type="submit" loading={submitting} className="w-full">
           {submitting ? "Logging in…" : "Log in"}
         </Button>
       </form>

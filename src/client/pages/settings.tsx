@@ -86,7 +86,7 @@ export function SettingsPage() {
             </option>
           ))}
         </SelectField>
-        <Button type="submit" className="justify-self-start" disabled={submitting}>
+        <Button type="submit" className="justify-self-start" loading={submitting}>
           {submitting ? "Saving…" : "Save"}
         </Button>
       </form>

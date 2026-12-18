@@ -42,7 +42,7 @@ export function AppShell() {
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden text-sm text-muted-foreground sm:inline">{me.user.name}</span>
-            <Button variant="outline" size="sm" onClick={logOut} disabled={loggingOut}>
+            <Button variant="outline" size="sm" onClick={logOut} loading={loggingOut}>
               Log out
             </Button>
           </div>
