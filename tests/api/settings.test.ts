@@ -118,6 +118,19 @@ describe("Settings", () => {
       expect((await admin.get("/api/settings")).body.currency).toBe("EUR");
     });
 
+    it("refuses currencies nobody uses today, such as retired ones, metals and funds", async () => {
+      const { admin } = await signUpBusiness(app, { currency: "EUR" });
+
+      for (const currency of ["BGN", "HRK", "CUC", "SLL", "ZWL", "ANG", "XDR", "XSU", "DEM", "XAU"]) {
+        const response = await admin.patch("/api/settings").send({ currency });
+        expect(response.status, currency).toBe(400);
+        expect(response.body.error.fields, currency).toEqual({ currency: "Choose a valid currency." });
+      }
+      for (const currency of ["USD", "GBP", "CHF", "EUR"]) {
+        expect((await admin.patch("/api/settings").send({ currency })).status, currency).toBe(200);
+      }
+    });
+
     it("refuses a currency with a different number of decimals, which would change what every amount means", async () => {
       const euros = await signUpBusiness(app, { currency: "EUR" });
       const yen = await signUpBusiness(app, { currency: "JPY" });

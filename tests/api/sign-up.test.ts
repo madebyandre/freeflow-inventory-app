@@ -87,4 +87,12 @@ describe("sign up", () => {
       password: "Use at least 8 characters.",
     });
   });
+
+  it("refuses a currency nobody uses today", async () => {
+    for (const currency of ["BGN", "ZWL", "XDR", "DEM"]) {
+      const response = await request(app).post("/api/sign-up").send(signUpDetails({ currency }));
+      expect(response.status, currency).toBe(400);
+      expect(response.body.error.fields.currency).toBe("Choose a valid currency.");
+    }
+  });
 });

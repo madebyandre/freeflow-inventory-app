@@ -65,6 +65,11 @@ test("a new Business starts in dollars, and an Admin can switch currency in Sett
   await expect(currency).toHaveValue("USD");
   // A currency with another number of decimals would change every amount's size, so it isn't offered.
   await expect(currency.locator("option[value=JPY]")).toHaveCount(0);
+  // Only currencies in use today are listed.
+  await expect(currency.locator("option[value=EUR]")).toHaveCount(1);
+  for (const retired of ["BGN", "HRK", "CUC", "SLL", "ZWL", "ANG", "XDR"]) {
+    await expect(currency.locator(`option[value=${retired}]`)).toHaveCount(0);
+  }
   await expect(page.getByText("Amounts keep their numbers and aren't converted.")).toBeVisible();
 
   await currency.selectOption("GBP");

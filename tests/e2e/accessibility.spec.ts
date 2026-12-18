@@ -39,6 +39,7 @@ test.describe("every page", () => {
   });
 
   test("passes the accessibility check and fits a 375 px screen, as an Admin", async ({ page }) => {
+    test.setTimeout(90_000); // it visits a dozen pages
     await page.goto("/app/demo");
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     const products: { id: string }[] = await (await page.request.get("/api/products")).json();
