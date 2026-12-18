@@ -70,6 +70,7 @@ npm run dev               # http://localhost:3000: landing at /, app at /app, AP
 ```bash
 npm test                  # API tests; they recreate the freeflow_test database on every run
 npm run test:e2e          # Playwright journeys and accessibility checks against a production build (desktop and phone)
+                          # (first deletes demo Businesses from your local dev database)
 npm run typecheck
 ```
 
