@@ -24,7 +24,7 @@ test("logging in keeps the button busy until the dashboard has loaded", async ({
 
   const dashboard = await holdRequests(page, "**/api/dashboard");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   const loggedIn = page.waitForResponse((r) => r.url().endsWith("/api/session") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Log in" }).click();
   await loggedIn;

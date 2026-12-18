@@ -20,12 +20,12 @@ test("an Admin adds Staff, who must change their password and can't reach Admin 
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   await page.getByLabel("Email").fill(staffEmail);
-  await page.getByLabel("Password").fill("temporary password");
+  await page.getByLabel("Password", { exact: true }).fill("temporary password");
   await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page).toHaveURL(/\/app\/change-password$/);
-  await page.getByLabel("Current password").fill("temporary password");
-  await page.getByLabel("New password").fill("sam own password");
+  await page.getByLabel("Current password", { exact: true }).fill("temporary password");
+  await page.getByLabel("New password", { exact: true }).fill("sam own password");
   await page.getByRole("button", { name: "Save new password" }).click();
 
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();

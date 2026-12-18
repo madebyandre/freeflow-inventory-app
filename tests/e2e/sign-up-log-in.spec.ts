@@ -13,7 +13,7 @@ test("a business owner signs up, logs out and logs back in", async ({ page }) =>
   await page.getByLabel("Currency").selectOption("EUR");
   await page.getByLabel("Your name").fill("Grace Turner");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/app\/?$/);
@@ -26,7 +26,7 @@ test("a business owner signs up, logs out and logs back in", async ({ page }) =>
   await expect(page).toHaveURL(/\/app\/log-in$/);
 
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page.getByText(businessName)).toBeVisible();
@@ -43,7 +43,7 @@ test("wrong credentials show a clear message", async ({ page }) => {
   await page.goto("/app/log-in");
 
   await page.getByLabel("Email").fill(`nobody-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@freeflow.test`);
-  await page.getByLabel("Password").fill("wrong password");
+  await page.getByLabel("Password", { exact: true }).fill("wrong password");
   await page.getByRole("button", { name: "Log in" }).click();
 
   const alert = page.getByRole("alert");

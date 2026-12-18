@@ -7,7 +7,7 @@ export async function signUp(page: Page, email: string, businessName: string) {
   await page.getByLabel("Currency").selectOption("EUR");
   await page.getByLabel("Your name").fill("Grace Turner");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText(businessName)).toBeVisible();
 }

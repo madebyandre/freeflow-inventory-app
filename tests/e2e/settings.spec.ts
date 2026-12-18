@@ -46,7 +46,7 @@ test("a new Business starts in dollars, and an Admin can switch currency in Sett
   await page.getByLabel("Business name").fill(`Corner Coffee ${id}`);
   await page.getByLabel("Your name").fill("Grace Turner");
   await page.getByLabel("Email").fill(`grace-${id}@freeflow.test`);
-  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 

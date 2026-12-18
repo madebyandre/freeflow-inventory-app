@@ -45,10 +45,10 @@ test("an Admin adds, finds and edits a Product; Staff can only view it", async (
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   await page.getByLabel("Email").fill(`sam-${id}@freeflow.test`);
-  await page.getByLabel("Password").fill("temporary password");
+  await page.getByLabel("Password", { exact: true }).fill("temporary password");
   await page.getByRole("button", { name: "Log in" }).click();
-  await page.getByLabel("Current password").fill("temporary password");
-  await page.getByLabel("New password").fill("sam own password");
+  await page.getByLabel("Current password", { exact: true }).fill("temporary password");
+  await page.getByLabel("New password", { exact: true }).fill("sam own password");
   await page.getByRole("button", { name: "Save new password" }).click();
 
   await page.getByRole("link", { name: "Products", exact: true }).click();
