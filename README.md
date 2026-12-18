@@ -86,6 +86,7 @@ API tests build the real app through `createApp({ db, clock, auth })`, with a cl
 ## Deploying (Vercel + Neon)
 
 1. Create a Neon project (free plan) and copy its **pooled** connection string.
+   Choose the region closest to your users. `vercel.json` runs the API Function in Frankfurt (`fra1`), so pick Neon's Frankfurt region (AWS `eu-central-1`), or change `regions` in `vercel.json` to match yours. A Function far from its database pays a network round trip on every query, which makes every page slow.
 2. Apply migrations to it once, and again after each schema change: `DATABASE_URL="<neon pooled url>" npm run db:migrate`.
 3. Import the repo into Vercel (Hobby). Leave the framework preset as "Other", since `vercel.json` already sets the build. Add these environment variables:
    - `DATABASE_URL`: the same Neon pooled URL.
