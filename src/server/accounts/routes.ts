@@ -7,6 +7,7 @@ import type { Auth } from "../auth.js";
 import { business, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { isUniqueViolation } from "../db/errors.js";
+import { releaseEmailFromDemos } from "../demo/caps.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 import { currencyField, emailField, passwordField } from "./fields.js";
@@ -59,6 +60,7 @@ export function accountsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
   router.post("/sign-up", async (req, res) => {
     const input = parseBody(signUpBody, req.body);
 
+    await releaseEmailFromDemos(db, input.email);
     const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.email, input.email));
     if (existing) throw emailTaken();
 

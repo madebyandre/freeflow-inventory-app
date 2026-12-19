@@ -7,6 +7,7 @@ import type { Auth } from "../auth.js";
 import { isUniqueViolation } from "../db/errors.js";
 import { product } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
+import { assertDemoRoom } from "../demo/caps.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 import { productFields } from "./product-fields.js";
@@ -57,8 +58,10 @@ export function productsRouter({ db, clock }: AppDependencies, auth: Auth): Rout
 
   /** Creates a Product with nothing on hand. */
   router.post("/", requireAdmin, async (req, res) => {
-    const businessId = actorOf(res).business.id;
+    const { business } = actorOf(res);
+    const businessId = business.id;
     const input = await withExistingCategory(businessId, parseBody(productFields, req.body));
+    await assertDemoRoom(db, business, "products");
     const now = clock.now();
     const [row] = await db
       .insert(product)

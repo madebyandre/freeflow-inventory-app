@@ -175,3 +175,94 @@ describe("protecting the free database", () => {
     await startDemo();
   });
 });
+
+describe("limits inside a demo", () => {
+  const product = (sku: string) => ({ sku, name: sku, category: "Test", costPrice: 1, salePrice: 2, reorderPoint: 0 });
+  const staff = (email: string) => ({ name: "Sam", email, temporaryPassword: "temporary password" });
+  const csvOf = (count: number) =>
+    ["sku,name,category,cost_price,sale_price,reorder_point"]
+      .concat(Array.from({ length: count }, (_, i) => `NEW-${i},New ${i},Test,1,2,0`))
+      .join("\n");
+
+  async function expectDemoLimit(response: request.Response, message: RegExp) {
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("demo_limit");
+    expect(response.body.error.message).toMatch(message);
+  }
+
+  it("holds at most 60 Products, whether added one by one or imported", async () => {
+    const visitor = await startDemo();
+    const seeded = (await visitor.get("/api/products")).body.length;
+    const upload = (path: string, count: number) =>
+      visitor.post(path).set("Content-Type", "text/csv").send(csvOf(count));
+
+    await expectDemoLimit(await upload("/api/imports/preview", 61 - seeded), /60 Products/);
+    await expectDemoLimit(await upload("/api/imports", 61 - seeded), /60 Products/);
+    expect((await visitor.get("/api/products")).body).toHaveLength(seeded);
+
+    expect((await upload("/api/imports", 60 - seeded)).status).toBe(200);
+    await expectDemoLimit(await visitor.post("/api/products").send(product("ONE-TOO-MANY")), /60 Products/);
+  });
+
+  it("holds at most 4 Users", async () => {
+    const visitor = await startDemo();
+    for (let i = 0; i < 3; i++) {
+      await visitor.post("/api/users").send(staff(`helper-${i}-${visitors}@freeflow.test`)).expect(201);
+    }
+
+    await expectDemoLimit(await visitor.post("/api/users").send(staff(`fourth-${visitors}@freeflow.test`)), /4 Users/);
+  });
+
+  it("holds at most 2,000 Stock Movements", { timeout: 120_000 }, async () => {
+    const visitor = await startDemo();
+    const [first] = (await visitor.get("/api/products")).body as Product[];
+    const receive = () =>
+      visitor.post(`/api/products/${first!.id}/movements`).send({ type: "in", quantity: 1, unitCost: 1 });
+    for (let count = (await allMovements(visitor)).length; count < 2000; count++) await receive().expect(201);
+
+    await expectDemoLimit(await receive(), /2,000 Stock Movements/);
+    expect(await allMovements(visitor)).toHaveLength(2000);
+  });
+
+  it("doesn't limit a normal Business", async () => {
+    const { admin } = await signUpBusiness(app);
+    const upload = await admin.post("/api/imports").set("Content-Type", "text/csv").send(csvOf(61));
+    expect(upload.status).toBe(200);
+    for (let i = 0; i < 4; i++) {
+      await admin.post("/api/users").send(staff(`real-${i}-${++visitors}@freeflow.test`)).expect(201);
+    }
+  });
+
+  it("never keeps someone from signing up with an email a demo used", async () => {
+    const visitor = await startDemo();
+    const email = `owner-${visitors}@freeflow.test`;
+    await visitor.post("/api/users").send(staff(email)).expect(201);
+
+    const signedUp = await signUpBusiness(app, { email });
+
+    expect((await signedUp.admin.get("/api/me")).body.user.email).toBe(email);
+    const demoUsers = (await visitor.get("/api/users")).body as { email: string }[];
+    expect(demoUsers.map((user) => user.email)).not.toContain(email);
+  });
+
+  it("lets a normal Business add a Staff User whose email a demo used", async () => {
+    const visitor = await startDemo();
+    const email = `hired-${visitors}@freeflow.test`;
+    await visitor.post("/api/users").send(staff(email)).expect(201);
+    const { admin } = await signUpBusiness(app);
+
+    await admin.post("/api/users").send(staff(email)).expect(201);
+  });
+
+  it("doesn't let one demo take an email from another", async () => {
+    const first = await startDemo();
+    const second = await startDemo();
+    const email = `shared-${visitors}@freeflow.test`;
+    await first.post("/api/users").send(staff(email)).expect(201);
+
+    const refused = await second.post("/api/users").send(staff(email));
+
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("email_taken");
+  });
+});

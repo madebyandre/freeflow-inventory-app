@@ -12,6 +12,7 @@ import {
 import { actorOf, requireSignedIn } from "../accounts/session.js";
 import type { Auth } from "../auth.js";
 import { ofBusiness, productNotFound } from "../catalogue/product-lookup.js";
+import { assertDemoRoom } from "../demo/caps.js";
 import { product, stockMovement, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { moneyField, parseBody } from "../validation.js";
@@ -62,6 +63,7 @@ export function movementsRouter({ db, clock }: AppDependencies, auth: Auth): Rou
     const input = parseBody(movementBody, req.body);
     const where = ofBusiness(business.id, req.params.productId);
 
+    await assertDemoRoom(db, business, "movements");
     const recorded = await db.transaction((tx) =>
       recordMovement(tx, { businessId: business.id, userId: actor.id, where, input, now: () => clock.now() }),
     );

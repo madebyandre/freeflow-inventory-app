@@ -7,6 +7,7 @@ import type { Auth } from "../auth.js";
 import { account, business, user } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
 import { isUniqueViolation } from "../db/errors.js";
+import { assertDemoRoom, releaseEmailFromDemos } from "../demo/caps.js";
 import { AppError } from "../errors.js";
 import { parseBody } from "../validation.js";
 import { emailField, passwordField, personNameField } from "./fields.js";
@@ -52,6 +53,8 @@ export function usersRouter({ db, clock }: AppDependencies, auth: Auth): Router 
     const input = parseBody(createStaffBody, req.body);
     const actor = actorOf(res);
 
+    await assertDemoRoom(db, actor.business, "users");
+    if (!actor.business.isDemo) await releaseEmailFromDemos(db, input.email);
     const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.email, input.email));
     if (existing) throw emailTaken();
 

@@ -71,3 +71,22 @@ test("the top sellers list starts at 10 and can show them all", async ({ page })
   await expect(margin.getByText("Margin over the last 90 days")).toBeVisible();
   await expect(topSellers.getByRole("listitem")).toHaveCount(10);
 });
+
+test("reaching a demo limit says why, where the visitor was working", async ({ page }) => {
+  await page.goto("/app/demo");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    const created = await page.request.post("/api/users", {
+      data: { name: "Sam", email: `sam-${randomUUID().slice(0, 8)}@freeflow.test`, temporaryPassword: "temporary password" },
+    });
+    expect(created.status()).toBe(201);
+  }
+
+  await page.getByRole("link", { name: "Users" }).click();
+  await page.getByLabel("Name").fill("Fourth Helper");
+  await page.getByLabel("Email").fill(`fourth-${randomUUID().slice(0, 8)}@freeflow.test`);
+  await page.getByLabel("Temporary password").fill("temporary password");
+  await page.getByRole("button", { name: "Add Staff" }).click();
+
+  await expect(page.getByText("A demo holds up to 4 Users. Sign up to have no limit.")).toBeVisible();
+});

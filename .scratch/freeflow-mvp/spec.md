@@ -175,6 +175,7 @@ Language follows `GLOSSARY.md`. The relevant decisions are ADR-0001 (Stock Movem
   - **Commit** re-validates and applies everything in one transaction: creating and updating Products, and recording each opening_quantity on a new SKU as an Adjustment with the reason Opening stock, through the Stock Ledger.
   - An opening_quantity on an existing SKU is an error.
   - The upload must fit Vercel's 4.5 MB request limit, and the API refuses larger files with a clear message.
+- **Demo limits**: a Demo Business holds at most 60 Products, 4 Users and 2,000 Stock Movements. A sign-up, or a real Business adding Staff, takes back an email a Demo Business's User holds.
 - **Demo**: *create a Demo Business*:
   1. Delete Demo Businesses older than 24 hours.
   2. Check the per-IP limit (3 per hour) and the cap on live Demo Businesses (100).

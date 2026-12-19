@@ -15,6 +15,7 @@ import { type Database, inChunks, type Transaction } from "../db/client.js";
 import { isUniqueViolation } from "../db/errors.js";
 import { product } from "../db/schema.js";
 import type { AppDependencies } from "../dependencies.js";
+import { assertDemoRoom } from "../demo/caps.js";
 import { AppError } from "../errors.js";
 import { currencyDecimals } from "../money.js";
 import { recordOpeningStock } from "../stock/ledger.js";
@@ -110,7 +111,7 @@ async function planImport(db: Database | Transaction, res: Response, body: unkno
   const bySku = new Map(products.map((row) => [row.sku.toLowerCase(), row]));
   const categories = new Map(products.map((row) => [row.category.toLowerCase(), row.category]));
 
-  return rows.map((file: FileRow) => {
+  const planned = rows.map((file: FileRow) => {
     const existing = bySku.get(file.sku.toLowerCase());
     const errors = [...file.errors];
     if (existing && file.openingQuantity) {
@@ -132,6 +133,9 @@ async function planImport(db: Database | Transaction, res: Response, body: unkno
     };
     return { file, existing, preview };
   });
+  // Refused already at the preview, so nobody fixes a file only to have the import turned down.
+  await assertDemoRoom(db, business, "products", planned.filter((row) => row.preview.action === "create").length);
+  return planned;
 }
 
 function toPreview(rows: ImportRow[]): ImportPreview {
