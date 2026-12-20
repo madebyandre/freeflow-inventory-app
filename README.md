@@ -1,5 +1,7 @@
 # Freeflow
 
+[![Tests](https://github.com/madebyandre/freeflow-inventory-app/actions/workflows/tests.yml/badge.svg)](https://github.com/madebyandre/freeflow-inventory-app/actions/workflows/tests.yml)
+
 **Stock is cash that can't move.** Freeflow is a stock manager for small businesses that answers three questions a spreadsheet can't answer quickly:
 
 1. **What am I about to run out of?** Low Stock, Out of Stock first.
@@ -52,6 +54,7 @@ Browser ──► Vercel CDN ──► /            landing page (static, landin
 
 - **The HTTP API** is the main test seam: Vitest + Supertest against a real Postgres, with a controllable clock. Tests behave like a client, so refactoring the inside never breaks them. They cover the ledger rules, a concurrency test for the last unit, every Insights figure including its boundaries, permissions, Business isolation, CSV import and the demo limits.
 - **Browser journeys** with Playwright, on a desktop and a phone profile, including an axe accessibility check of every page.
+- **On every push**, GitHub Actions runs the typecheck and both suites against a fresh Postgres.
 
 ## Running it locally
 
